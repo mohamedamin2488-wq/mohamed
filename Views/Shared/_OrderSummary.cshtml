@@ -1,0 +1,18 @@
+@model CartViewModel
+@inject ISiteSettingsService SettingsService
+@{
+	var s = await SettingsService.GetAsync();
+}
+<div class="site-card order-summary">
+	<h4 class="site-card-title">Order Summary</h4>
+	<div class="summary-row"><span>Subtotal (@Model.Count items)</span><span>@s.Money(Model.Subtotal)</span></div>
+	<div class="summary-row">
+		<span>Delivery</span>
+		<span>@(Model.DeliveryFee == 0 ? "Free" : s.Money(Model.DeliveryFee))</span>
+	</div>
+	@if (s.FreeDeliveryThreshold > 0 && Model.Subtotal < s.FreeDeliveryThreshold)
+	{
+		<p class="free-delivery-hint">Add @s.Money(s.FreeDeliveryThreshold - Model.Subtotal) more for free delivery!</p>
+	}
+	<div class="summary-row summary-total"><span>Total</span><span>@s.Money(Model.Total)</span></div>
+</div>

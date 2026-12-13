@@ -1,0 +1,10 @@
+@model string
+<section class="page-banner">
+	<div class="container">
+		<h1>@Model</h1>
+		@if (ViewData["Subtitle"] is string sub)
+		{
+			<p>@sub</p>
+		}
+	</div>
+</section>

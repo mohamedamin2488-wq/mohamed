@@ -1,0 +1,48 @@
+@model Order
+@inject ISiteSettingsService SettingsService
+@{
+	var s = await SettingsService.GetAsync();
+	var steps = new[] { OrderStatus.Pending, OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Delivering, OrderStatus.Delivered };
+	var current = Array.IndexOf(steps, Model.Status);
+}
+<div class="site-card">
+	<div class="d-flex justify-content-between flex-wrap mb-3">
+		<div>
+			<h4 class="site-card-title mb-1">Order @Model.OrderNumber</h4>
+			<small class="text-muted">Placed on @Model.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</small>
+		</div>
+		<span class="order-status-pill status-@Model.Status.ToString().ToLower()">@Model.Status</span>
+	</div>
+
+	@if (Model.Status == OrderStatus.Cancelled)
+	{
+		<div class="alert alert-danger">This order has been cancelled. Please contact us if you have any questions.</div>
+	}
+	else
+	{
+		<ol class="order-progress">
+			@for (var i = 0; i < steps.Length; i++)
+			{
+				<li class="@(i < current ? "done" : i == current ? "current" : "")"><span>@steps[i]</span></li>
+			}
+		</ol>
+	}
+
+	<table class="table table-sm mt-3">
+		<tbody>
+			@foreach (var item in Model.Items)
+			{
+				<tr>
+					<td>@item.Quantity × @item.ItemName</td>
+					<td class="text-right">@s.Money(item.LineTotal)</td>
+				</tr>
+			}
+			<tr><td>Subtotal</td><td class="text-right">@s.Money(Model.Subtotal)</td></tr>
+			<tr><td>Delivery</td><td class="text-right">@(Model.DeliveryFee == 0 ? "Free" : s.Money(Model.DeliveryFee))</td></tr>
+			<tr class="font-weight-bold"><td>Total</td><td class="text-right">@s.Money(Model.Total)</td></tr>
+		</tbody>
+	</table>
+	<p class="mb-0 small text-muted">
+		<i class="fa fa-map-marker"></i> @Model.Address &nbsp;•&nbsp; <i class="fa fa-phone"></i> @Model.Phone
+	</p>
+</div>

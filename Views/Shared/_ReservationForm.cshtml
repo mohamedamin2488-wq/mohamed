@@ -1,0 +1,71 @@
+@model Reservation
+@inject ISiteSettingsService SettingsService
+@{
+	var settings = await SettingsService.GetAsync();
+}
+<section class="book_section layout_padding">
+	<div class="container">
+		<div class="heading_container">
+			<h2>Book A Table</h2>
+		</div>
+		<div class="row">
+			<div class="col-md-6">
+				<div class="form_container">
+					<form asp-controller="Reservation" asp-action="Index" method="post" novalidate>
+						<div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+						<div>
+							<input asp-for="Name" class="form-control" placeholder="Your Name" />
+							<span asp-validation-for="Name" class="field-error"></span>
+						</div>
+						<div>
+							<input asp-for="Phone" type="tel" class="form-control" placeholder="Phone Number" />
+							<span asp-validation-for="Phone" class="field-error"></span>
+						</div>
+						<div>
+							<input asp-for="Email" type="email" class="form-control" placeholder="Your Email (optional)" />
+							<span asp-validation-for="Email" class="field-error"></span>
+						</div>
+						<div>
+							<select asp-for="Persons" class="form-control nice-select wide">
+								@for (var i = 1; i <= 12; i++)
+								{
+									<option value="@i">@i @(i == 1 ? "Person" : "Persons")</option>
+								}
+							</select>
+							<span asp-validation-for="Persons" class="field-error"></span>
+						</div>
+						<div class="row">
+							<div class="col-6">
+								<input asp-for="ReservationDate" type="date" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+								<span asp-validation-for="ReservationDate" class="field-error"></span>
+							</div>
+							<div class="col-6">
+								<input asp-for="ReservationTime" type="time" class="form-control" />
+								<span asp-validation-for="ReservationTime" class="field-error"></span>
+							</div>
+						</div>
+						<div>
+							<textarea asp-for="Notes" class="form-control notes-input" rows="3" placeholder="Special requests (optional)"></textarea>
+						</div>
+						<div class="btn_box">
+							<button type="submit">Book Now</button>
+						</div>
+					</form>
+				</div>
+			</div>
+			<div class="col-md-6">
+				<div class="map_container">
+					@if (!string.IsNullOrWhiteSpace(settings.MapEmbedUrl))
+					{
+						<iframe src="@settings.MapEmbedUrl" title="Restaurant location" loading="lazy"
+								referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+					}
+					else
+					{
+						<div class="map-placeholder"><i class="fa fa-map-marker"></i> @settings.Address</div>
+					}
+				</div>
+			</div>
+		</div>
+	</div>
+</section>

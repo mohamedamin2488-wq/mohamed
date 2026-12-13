@@ -1,0 +1,21 @@
+@model ErrorViewModel
+@{
+	var is404 = Model.StatusCode == 404;
+	ViewData["Title"] = is404 ? "Page Not Found" : "Error";
+}
+@section Hero {
+	<partial name="_PageHeader" model="@(is404 ? "404" : "Oops!")" />
+}
+<section class="layout_padding">
+	<div class="container">
+		<div class="empty-state">
+			<i class="fa @(is404 ? "fa-compass" : "fa-exclamation-triangle")" aria-hidden="true"></i>
+			<h5>@(is404 ? "We couldn't find that page." : "Something went wrong while processing your request.")</h5>
+			@if (!is404 && Model.ShowRequestId)
+			{
+				<p class="small text-muted">Request ID: <code>@Model.RequestId</code></p>
+			}
+			<a asp-controller="Home" asp-action="Index" class="site-btn">Back to Home</a>
+		</div>
+	</div>
+</section>

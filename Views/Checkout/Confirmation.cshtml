@@ -1,0 +1,29 @@
+@model Order
+@{
+	ViewData["Title"] = "Order Confirmed";
+}
+@section Hero {
+	<partial name="_PageHeader" model="@("Thank You!")" />
+}
+
+<section class="layout_padding">
+	<div class="container">
+		<div class="row justify-content-center">
+			<div class="col-lg-8">
+				<div class="text-center mb-4">
+					<div class="success-icon"><i class="fa fa-check"></i></div>
+					<h3>Your order has been placed</h3>
+					<p class="text-muted">
+						Keep your order number <strong>@Model.OrderNumber</strong> to track it.
+						We'll call you on <strong>@Model.Phone</strong> if we need anything.
+					</p>
+				</div>
+				<partial name="_OrderDetails" model="Model" />
+				<div class="text-center mt-4">
+					<a asp-action="Track" asp-route-orderNumber="@Model.OrderNumber" asp-route-phone="@Model.Phone" class="site-btn">Track Order</a>
+					<a asp-controller="Menu" asp-action="Index" class="site-btn site-btn-outline">Order More</a>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>

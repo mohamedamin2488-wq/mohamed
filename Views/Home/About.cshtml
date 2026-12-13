@@ -1,0 +1,82 @@
+@model Testimonial
+@inject ISiteSettingsService SettingsService
+@{
+	var settings = await SettingsService.GetAsync();
+	ViewData["Title"] = "About Us";
+	var testimonials = (IEnumerable<Testimonial>)(ViewBag.Testimonials ?? Enumerable.Empty<Testimonial>());
+}
+@section Hero {
+	<partial name="_PageHeader" model="@("About Us")" />
+}
+
+<section class="about_section layout_padding">
+	<div class="container">
+		<div class="row">
+			<div class="col-md-6">
+				<div class="img-box">
+					<img src="~/images/about-img.png" alt="About @settings.RestaurantName">
+				</div>
+			</div>
+			<div class="col-md-6">
+				<div class="detail-box">
+					<div class="heading_container">
+						<h2>We Are @settings.RestaurantName</h2>
+					</div>
+					<p>@settings.AboutText</p>
+					<ul class="about-features">
+						<li><i class="fa fa-leaf"></i> Fresh ingredients every day</li>
+						<li><i class="fa fa-motorcycle"></i> Fast &amp; hot delivery</li>
+						<li><i class="fa fa-clock-o"></i> @settings.OpeningDays, @settings.OpeningHours</li>
+					</ul>
+					<a asp-controller="Menu" asp-action="Index">Explore Menu</a>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<partial name="_Testimonials" model="testimonials" />
+
+<section class="layout_padding-bottom">
+	<div class="container">
+		<div class="row justify-content-center">
+			<div class="col-lg-8">
+				<div class="site-card" id="review">
+					<h3 class="site-card-title">Share your experience</h3>
+					<p class="text-muted">We love hearing from our guests. Reviews are published after a quick check by our team.</p>
+					<form asp-action="SubmitReview" method="post" novalidate>
+						<div class="form-row">
+							<div class="form-group col-md-6">
+								<label asp-for="CustomerName"></label>
+								<input asp-for="CustomerName" class="form-control" />
+								<span asp-validation-for="CustomerName" class="field-error"></span>
+							</div>
+							<div class="form-group col-md-6">
+								<label asp-for="Title"></label>
+								<input asp-for="Title" class="form-control" placeholder="e.g. Cairo" />
+							</div>
+						</div>
+						<div class="form-group">
+							<label>Rating</label>
+							<div class="star-input">
+								@for (var i = 5; i >= 1; i--)
+								{
+									<input type="radio" id="star@(i)" name="Rating" value="@i" @(Model.Rating == i ? "checked" : "") />
+									<label for="star@(i)" title="@i stars"><i class="fa fa-star"></i></label>
+								}
+							</div>
+						</div>
+						<div class="form-group">
+							<label asp-for="Message">Your review</label>
+							<textarea asp-for="Message" class="form-control" rows="4"></textarea>
+							<span asp-validation-for="Message" class="field-error"></span>
+						</div>
+						<button type="submit" class="site-btn">Submit Review</button>
+					</form>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

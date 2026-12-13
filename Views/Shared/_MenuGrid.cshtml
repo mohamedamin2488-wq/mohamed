@@ -1,0 +1,29 @@
+@model (IReadOnlyList<Category> Categories, IReadOnlyList<MenuItem> Items)
+
+@if (Model.Items.Count == 0)
+{
+	<div class="empty-state">
+		<i class="fa fa-cutlery" aria-hidden="true"></i>
+		<h5>No dishes found</h5>
+		<p>Try another search or category.</p>
+	</div>
+}
+else
+{
+	<ul class="filters_menu">
+		<li class="active" data-filter="*">All</li>
+		@foreach (var c in Model.Categories)
+		{
+			<li data-filter=".@c.Slug">@c.Name</li>
+		}
+	</ul>
+
+	<div class="filters-content">
+		<div class="row grid">
+			@foreach (var item in Model.Items)
+			{
+				<partial name="_MenuItemCard" model="item" />
+			}
+		</div>
+	</div>
+}

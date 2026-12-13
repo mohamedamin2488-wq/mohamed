@@ -1,0 +1,28 @@
+@model MenuViewModel
+@{
+	ViewData["Title"] = "Our Menu";
+}
+@section Hero {
+	<partial name="_PageHeader" model="@("Our Menu")" />
+}
+
+<section class="food_section layout_padding">
+	<div class="container">
+		<form method="get" class="menu-search" role="search">
+			<i class="fa fa-search" aria-hidden="true"></i>
+			<input type="search" name="search" value="@Model.Search" placeholder="Search for pizza, burger, pasta…" aria-label="Search menu" />
+			@if (!string.IsNullOrEmpty(Model.Search))
+			{
+				<a asp-action="Index" class="menu-search-clear" title="Clear search">&times;</a>
+			}
+			<button type="submit">Search</button>
+		</form>
+
+		@if (!string.IsNullOrEmpty(Model.Search))
+		{
+			<p class="text-center text-muted mt-3">@Model.Items.Count result(s) for “@Model.Search”</p>
+		}
+
+		<partial name="_MenuGrid" model="(Model.Categories, Model.Items)" />
+	</div>
+</section>

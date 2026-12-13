@@ -1,0 +1,79 @@
+@model CheckoutViewModel
+@{
+	ViewData["Title"] = "Checkout";
+}
+@section Hero {
+	<partial name="_PageHeader" model="@("Checkout")" />
+}
+
+<section class="layout_padding">
+	<div class="container">
+		<form asp-action="Index" method="post" novalidate>
+			<div class="row">
+				<div class="col-lg-7 mb-4">
+					<div class="site-card">
+						<h4 class="site-card-title">Delivery Details</h4>
+						<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+						<div class="form-row">
+							<div class="form-group col-md-6">
+								<label asp-for="CustomerName"></label>
+								<input asp-for="CustomerName" class="form-control" autocomplete="name" />
+								<span asp-validation-for="CustomerName" class="field-error"></span>
+							</div>
+							<div class="form-group col-md-6">
+								<label asp-for="Phone"></label>
+								<input asp-for="Phone" type="tel" class="form-control" autocomplete="tel" />
+								<span asp-validation-for="Phone" class="field-error"></span>
+							</div>
+						</div>
+						<div class="form-group">
+							<label asp-for="Email"></label> <small class="text-muted">(optional)</small>
+							<input asp-for="Email" class="form-control" autocomplete="email" />
+							<span asp-validation-for="Email" class="field-error"></span>
+						</div>
+						<div class="form-group">
+							<label asp-for="Address"></label>
+							<textarea asp-for="Address" class="form-control" rows="2" autocomplete="street-address"></textarea>
+							<span asp-validation-for="Address" class="field-error"></span>
+						</div>
+						<div class="form-group">
+							<label asp-for="Notes"></label> <small class="text-muted">(optional)</small>
+							<textarea asp-for="Notes" class="form-control" rows="2" placeholder="e.g. no onions, ring the bell twice…"></textarea>
+						</div>
+
+						<h4 class="site-card-title mt-4">Payment Method</h4>
+						<div class="payment-options">
+							<label class="payment-option">
+								<input type="radio" asp-for="PaymentMethod" value="@PaymentMethod.CashOnDelivery" />
+								<span><i class="fa fa-money"></i> Cash on Delivery</span>
+							</label>
+							<label class="payment-option">
+								<input type="radio" asp-for="PaymentMethod" value="@PaymentMethod.CardOnDelivery" />
+								<span><i class="fa fa-credit-card"></i> Card on Delivery</span>
+							</label>
+						</div>
+					</div>
+				</div>
+
+				<div class="col-lg-5">
+					<div class="site-card mb-3">
+						<h4 class="site-card-title">Your Items</h4>
+						<ul class="checkout-items">
+							@foreach (var item in Model.Cart.Items)
+							{
+								<li>
+									<span><strong>@item.Quantity ×</strong> @item.Name</span>
+								</li>
+							}
+						</ul>
+						<a asp-controller="Cart" asp-action="Index" class="small">Edit cart</a>
+					</div>
+					<partial name="_OrderSummary" model="Model.Cart" />
+					<button type="submit" class="site-btn btn-block mt-3">Place Order</button>
+				</div>
+			</div>
+		</form>
+	</div>
+</section>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

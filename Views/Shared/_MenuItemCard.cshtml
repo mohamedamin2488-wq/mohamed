@@ -1,0 +1,38 @@
+@model MenuItem
+@inject ISiteSettingsService SettingsService
+@{
+	var settings = await SettingsService.GetAsync();
+}
+<div class="col-sm-6 col-lg-4 all @(Model.Category?.Slug)">
+	<div class="box">
+		<div>
+			<div class="img-box">
+				@if (Model.OldPrice is > 0 && Model.OldPrice > Model.Price)
+				{
+					<span class="sale-badge">-@(Math.Round((1 - Model.Price / Model.OldPrice.Value) * 100))%</span>
+				}
+				<img src="@(Model.ImageUrl ?? "/images/f1.png")" alt="@Model.Name" loading="lazy">
+			</div>
+			<div class="detail-box">
+				<h5>@Model.Name</h5>
+				<p>@Model.Description</p>
+				<div class="options">
+					<h6>
+						@settings.Money(Model.Price)
+						@if (Model.OldPrice is > 0 && Model.OldPrice > Model.Price)
+						{
+							<del class="old-price">@settings.Money(Model.OldPrice.Value)</del>
+						}
+					</h6>
+					<form asp-controller="Cart" asp-action="Add" method="post" class="add-to-cart-form">
+						<input type="hidden" name="id" value="@Model.Id" />
+						<input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+						<button type="submit" class="add-cart-btn" title="Add @Model.Name to cart" aria-label="Add @Model.Name to cart">
+							<partial name="_CartIcon" />
+						</button>
+					</form>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>

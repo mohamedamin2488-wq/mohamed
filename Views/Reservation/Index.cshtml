@@ -1,0 +1,11 @@
+@model Reservation
+@{
+	ViewData["Title"] = "Book A Table";
+}
+@section Hero {
+	<partial name="_PageHeader" model="@("Book A Table")" />
+}
+
+<partial name="_ReservationForm" model="Model" />
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
