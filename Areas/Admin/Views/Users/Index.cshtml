@@ -1,0 +1,64 @@
+@model List<UserRow>
+@{
+	ViewData["Title"] = L["Users"];
+	string? currentId = ViewBag.CurrentUserId;
+}
+<div class="page-header d-flex justify-content-between align-items-end flex-wrap gap-3">
+	<div>
+		<h1>@L["Users & Permissions"]</h1>
+		<p>@L["Admins have full access. Staff can manage orders, payments, reservations, customers and riders."]</p>
+	</div>
+	<a asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus"></i> @L["Add User"]</a>
+</div>
+
+<div class="table-card">
+	<form method="get" class="filter-bar">
+		<div class="filter-search">
+			<i class="bi bi-search"></i>
+			<input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="@L["Name or email…"]" />
+		</div>
+		<button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> @L["Filter"]</button>
+	</form>
+	<div class="table-responsive">
+		<table class="custom-table">
+			<thead><tr><th>@L["User"]</th><th>@L["Role"]</th><th>@L["Phone"]</th><th>@L["Last Login"]</th><th>@L["Status"]</th><th class="text-end">@L["Actions"]</th></tr></thead>
+			<tbody>
+				@foreach (var r in Model)
+				{
+					var u = r.User;
+					var self = u.Id == currentId;
+					var name = string.IsNullOrWhiteSpace(u.FullName) ? u.Email ?? "?" : u.FullName;
+					<tr>
+						<td>
+							<div class="order-customer">
+								<div class="customer-avatar">@name[..1].ToUpper()</div>
+								<div class="customer-info">
+									<h6>@name @if (self) { <span class="badge bg-secondary ms-1">@L["You"]</span> }</h6>
+									<p>@u.Email</p>
+								</div>
+							</div>
+						</td>
+						<td><span class="role-badge role-@r.Role.ToLower()"><i class="bi @(r.Role == DbSeeder.AdminRole ? "bi-shield-lock-fill" : "bi-person-workspace")"></i> @L[r.Role == DbSeeder.AdminRole ? "Administrator" : "Staff"]</span></td>
+						<td dir="ltr" class="small">@(u.PhoneNumber ?? "—")</td>
+						<td class="small">@(u.LastLoginAt.HasValue ? L.Date(u.LastLoginAt.Value.ToLocalTime(), "dd MMM yyyy, hh:mm tt") : L["Never"])</td>
+						<td><partial name="_StatusBadge" model="@(r.IsLocked ? "Locked" : u.IsActive ? "Active" : "Disabled")" /></td>
+						<td>
+							<div class="action-buttons justify-content-end">
+								<a asp-action="Edit" asp-route-id="@u.Id" class="action-icon-btn" title="@L["Edit"]"><i class="bi bi-pencil"></i></a>
+								@if (!self)
+								{
+									<form asp-action="ToggleLock" asp-route-id="@u.Id" method="post">
+										<button type="submit" class="action-icon-btn warning" title="@L[r.IsLocked ? "Unlock" : "Lock"]"><i class="bi @(r.IsLocked ? "bi-unlock" : "bi-lock")"></i></button>
+									</form>
+									<form asp-action="Delete" asp-route-id="@u.Id" method="post" data-confirm="@L["Delete user \"{0}\"?", name]">
+										<button type="submit" class="action-icon-btn danger" title="@L["Delete"]"><i class="bi bi-trash"></i></button>
+									</form>
+								}
+							</div>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+</div>

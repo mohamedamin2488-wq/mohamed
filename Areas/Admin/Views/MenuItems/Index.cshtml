@@ -1,0 +1,86 @@
+@model PagedResult<MenuItem>
+@inject ISiteSettingsService SettingsService
+@{
+	ViewData["Title"] = L["Menu Items"];
+	var s = await SettingsService.GetAsync();
+	string? availability = ViewBag.Availability;
+}
+<div class="page-header d-flex justify-content-between align-items-end flex-wrap gap-3">
+	<div>
+		<h1>@L["Menu Items"]</h1>
+		<p>@L["Manage dishes, prices and availability. Featured items appear on the home page."]</p>
+	</div>
+	<a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> @L["Add Item"]</a>
+</div>
+
+<div class="table-card">
+	<form method="get" class="filter-bar">
+		<div class="filter-search">
+			<i class="bi bi-search"></i>
+			<input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="@L["Search by name…"]" />
+		</div>
+		<select name="categoryId" asp-items="ViewBag.Categories" class="form-select" data-autosubmit>
+			<option value="">@L["All categories"]</option>
+		</select>
+		<select name="availability" class="form-select" data-autosubmit>
+			<option value="" selected="@(string.IsNullOrEmpty(availability))">@L["Any availability"]</option>
+			<option value="available" selected="@(availability == "available")">@L["Available"]</option>
+			<option value="unavailable" selected="@(availability == "unavailable")">@L["Unavailable"]</option>
+		</select>
+		<button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> @L["Filter"]</button>
+		<a asp-action="Index" class="btn btn-secondary-custom">@L["Reset"]</a>
+	</form>
+
+	<div class="table-responsive">
+		<table class="custom-table">
+			<thead>
+				<tr><th>@L["Item"]</th><th>@L["Category"]</th><th>@L["Price"]</th><th>@L["Featured"]</th><th>@L["Status"]</th><th class="text-end">@L["Actions"]</th></tr>
+			</thead>
+			<tbody>
+				@if (!Model.Items.Any())
+				{
+					<tr><td colspan="6" class="text-center text-secondary py-5"><i class="bi bi-egg-fried fs-3 d-block mb-2"></i>@L["No menu items found."]</td></tr>
+				}
+				@foreach (var m in Model.Items)
+				{
+					<tr>
+						<td>
+							<div class="order-customer">
+								<img src="@(m.ImageUrl ?? "/images/f1.png")" class="item-thumb" alt="" />
+								<div class="customer-info">
+									<h6>@m.Name</h6>
+									<p class="text-truncate" style="max-width: 280px">@m.Description</p>
+								</div>
+							</div>
+						</td>
+						<td>@m.Category?.Name</td>
+						<td>
+							<strong>@s.Money(m.Price)</strong>
+							@if (m.OldPrice is > 0)
+							{
+								<del class="text-secondary small d-block">@s.Money(m.OldPrice.Value)</del>
+							}
+						</td>
+						<td>@if (m.IsFeatured) { <i class="bi bi-star-fill text-warning" title="@L["Featured"]"></i> } else { <i class="bi bi-star text-secondary"></i> }</td>
+						<td>
+							<form asp-action="ToggleAvailability" asp-route-id="@m.Id" method="post" class="d-inline">
+								<button type="submit" class="badge-toggle" title="@L["Click to toggle"]">
+									<partial name="_StatusBadge" model="@(m.IsAvailable ? "Available" : "Unavailable")" />
+								</button>
+							</form>
+						</td>
+						<td>
+							<div class="action-buttons justify-content-end">
+								<a asp-action="Edit" asp-route-id="@m.Id" class="action-icon-btn" title="@L["Edit"]"><i class="bi bi-pencil"></i></a>
+								<form asp-action="Delete" asp-route-id="@m.Id" method="post" data-confirm="@L["Delete \"{0}\" from the menu? Past orders keep their history.", m.Name]">
+									<button type="submit" class="action-icon-btn danger" title="@L["Delete"]"><i class="bi bi-trash"></i></button>
+								</form>
+							</div>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	<partial name="_Pager" model="(Model.Page, Model.TotalPages, Model.TotalCount, Model.PageSize)" />
+</div>

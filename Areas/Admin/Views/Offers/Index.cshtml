@@ -1,0 +1,41 @@
+@model List<Offer>
+@{
+	ViewData["Title"] = L["Offers"];
+}
+<div class="page-header d-flex justify-content-between align-items-end flex-wrap gap-3">
+	<div>
+		<h1>@L["Offers & Promotions"]</h1>
+		<p>@L["Active offers are shown on the home page banner and offer cards."]</p>
+	</div>
+	<a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> @L["New Offer"]</a>
+</div>
+
+@if (!Model.Any())
+{
+	<div class="table-card text-center text-secondary py-5"><i class="bi bi-percent fs-2 d-block mb-2"></i>@L["No offers yet."]</div>
+}
+<div class="row g-4">
+	@foreach (var o in Model)
+	{
+		<div class="col-md-6 col-xl-4">
+			<div class="offer-card">
+				<div class="offer-card-img" style="background-image:url('@(o.ImageUrl ?? "/images/o1.jpg")')">
+					<span class="offer-discount">@L["{0}% OFF", o.DiscountPercent]</span>
+				</div>
+				<div class="offer-card-body">
+					<div class="d-flex justify-content-between align-items-center mb-2">
+						<h5 class="mb-0">@o.Title</h5>
+						<partial name="_StatusBadge" model="@(o.IsActive ? "Active" : "Hidden")" />
+					</div>
+					<small class="text-secondary">@L["Display order: {0}", o.DisplayOrder]</small>
+					<div class="d-flex gap-2 mt-3">
+						<a asp-action="Edit" asp-route-id="@o.Id" class="btn btn-sm btn-outline-primary flex-fill"><i class="bi bi-pencil"></i> @L["Edit"]</a>
+						<form asp-action="Delete" asp-route-id="@o.Id" method="post" class="flex-fill" data-confirm="@L["Delete the offer \"{0}\"?", o.Title]">
+							<button type="submit" class="btn btn-sm btn-outline-danger w-100"><i class="bi bi-trash"></i> @L["Delete"]</button>
+						</form>
+					</div>
+				</div>
+			</div>
+		</div>
+	}
+</div>

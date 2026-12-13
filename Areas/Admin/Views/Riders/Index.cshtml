@@ -1,0 +1,83 @@
+@model List<RiderCard>
+@inject ISiteSettingsService SettingsService
+@{
+	ViewData["Title"] = L["Delivery Riders"];
+	var s = await SettingsService.GetAsync();
+	RiderStatus? current = ViewBag.Status;
+	var counts = (Dictionary<RiderStatus, int>)ViewBag.Counts;
+	string VehicleIcon(VehicleType v) => v switch { VehicleType.Bicycle => "bi-bicycle", VehicleType.Car => "bi-car-front-fill", _ => "bi-scooter" };
+}
+<div class="page-header d-flex justify-content-between align-items-end flex-wrap gap-3">
+	<div>
+		<h1>@L["Delivery Riders"]</h1>
+		<p>@L["Manage your delivery team, their availability and performance."]</p>
+	</div>
+	<a asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus"></i> @L["Add Rider"]</a>
+</div>
+
+<div class="status-tabs">
+	<a asp-action="Index" class="status-tab @(current is null ? "active" : "")">@L["All"] <span>@counts.Values.Sum()</span></a>
+	@foreach (var st in Enum.GetValues<RiderStatus>())
+	{
+		<a asp-action="Index" asp-route-status="@st" class="status-tab @(current == st ? "active" : "")">@L.Enum(st) <span>@(counts.TryGetValue(st, out var c) ? c : 0)</span></a>
+	}
+	<form method="get" class="ms-auto filter-search" style="max-width: 280px">
+		<input type="hidden" name="status" value="@current" />
+		<i class="bi bi-search"></i>
+		<input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="@L["Name or phone…"]" />
+	</form>
+</div>
+
+@if (!Model.Any())
+{
+	<div class="table-card text-center text-secondary py-5"><i class="bi bi-bicycle fs-2 d-block mb-2"></i>@L["No riders found."]</div>
+}
+<div class="row g-4">
+	@foreach (var card in Model)
+	{
+		var r = card.Rider;
+		<div class="col-md-6 col-xl-4">
+			<div class="rider-box @(r.IsActive ? "" : "inactive")">
+				<div class="d-flex align-items-center gap-3 mb-3">
+					@if (!string.IsNullOrEmpty(r.PhotoUrl))
+					{
+						<img src="@r.PhotoUrl" class="rider-photo" alt="" />
+					}
+					else
+					{
+						<div class="rider-photo rider-initials">@(r.FullName.Length > 0 ? r.FullName[..1].ToUpper() : "?")</div>
+					}
+					<div class="flex-grow-1">
+						<h6 class="mb-0"><a asp-action="Details" asp-route-id="@r.Id">@r.FullName</a></h6>
+						<small class="text-secondary" dir="ltr">@r.Phone</small>
+					</div>
+					<span class="rider-dot rider-dot-@r.Status.ToString().ToLower()" title="@L.Enum(r.Status)"></span>
+				</div>
+				<div class="rider-meta">
+					<span><i class="bi @VehicleIcon(r.Vehicle)"></i> @L.Enum(r.Vehicle)</span>
+					@if (!string.IsNullOrEmpty(r.PlateNumber)) { <span><i class="bi bi-card-text"></i> @r.PlateNumber</span> }
+					@if (!r.IsActive) { <span class="text-danger"><i class="bi bi-slash-circle"></i> @L["Inactive"]</span> }
+				</div>
+				<div class="rider-stats-grid">
+					<div><strong>@card.Active</strong><small>@L["On delivery"]</small></div>
+					<div><strong>@card.DeliveredToday</strong><small>@L["Today"]</small></div>
+					<div><strong>@card.Delivered</strong><small>@L["Total"]</small></div>
+				</div>
+				<div class="d-flex gap-2 mt-3 align-items-center">
+					<form asp-action="SetStatus" asp-route-id="@r.Id" method="post" class="flex-fill">
+						<select name="status" class="form-select form-select-sm" data-autosubmit aria-label="@L["Change status"]">
+							@foreach (var st in Enum.GetValues<RiderStatus>())
+							{
+								<option value="@st" selected="@(st == r.Status)">@L.Enum(st)</option>
+							}
+						</select>
+					</form>
+					<a asp-action="Edit" asp-route-id="@r.Id" class="action-icon-btn" title="@L["Edit"]"><i class="bi bi-pencil"></i></a>
+					<form asp-action="Delete" asp-route-id="@r.Id" method="post" data-confirm="@L["Delete rider \"{0}\"? Their delivery history is kept.", r.FullName]">
+						<button type="submit" class="action-icon-btn danger" title="@L["Delete"]"><i class="bi bi-trash"></i></button>
+					</form>
+				</div>
+			</div>
+		</div>
+	}
+</div>

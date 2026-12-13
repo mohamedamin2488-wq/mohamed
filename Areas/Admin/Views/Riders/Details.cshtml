@@ -1,0 +1,53 @@
+@model DeliveryRider
+@inject ISiteSettingsService SettingsService
+@{
+	ViewData["Title"] = Model.FullName;
+	var s = await SettingsService.GetAsync();
+	var delivered = Model.Orders.Where(o => o.Status == OrderStatus.Delivered).ToList();
+	var avgMinutes = delivered.Where(o => o.DeliveredAt.HasValue).Select(o => (o.DeliveredAt!.Value - o.CreatedAt).TotalMinutes).DefaultIfEmpty(0).Average();
+}
+<div class="page-header d-flex justify-content-between align-items-end flex-wrap gap-3">
+	<div>
+		<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left"></i> @L["Delivery Riders"]</a>
+		<h1>@Model.FullName <partial name="_StatusBadge" model="Model.Status.ToString()" /></h1>
+		<p dir="ltr" class="d-inline-block">@Model.Phone</p> <p class="d-inline-block">· @L.Enum(Model.Vehicle) @Model.PlateNumber</p>
+	</div>
+	<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> @L["Edit"]</a>
+</div>
+
+<div class="stats-grid">
+	<div class="stat-card"><div class="stat-header"><div class="stat-icon success"><i class="bi bi-check2-all"></i></div></div>
+		<div class="stat-value">@delivered.Count</div><div class="stat-label">@L["Delivered Orders"]</div></div>
+	<div class="stat-card"><div class="stat-header"><div class="stat-icon primary"><i class="bi bi-bicycle"></i></div></div>
+		<div class="stat-value">@Model.Orders.Count(o => o.Status == OrderStatus.Delivering)</div><div class="stat-label">@L["On delivery"]</div></div>
+	<div class="stat-card"><div class="stat-header"><div class="stat-icon warning"><i class="bi bi-cash-coin"></i></div></div>
+		<div class="stat-value" dir="ltr">@s.Money(delivered.Sum(o => o.Total))</div><div class="stat-label">@L["Value Delivered"]</div></div>
+	<div class="stat-card"><div class="stat-header"><div class="stat-icon info"><i class="bi bi-stopwatch"></i></div></div>
+		<div class="stat-value">@Math.Round(avgMinutes) <small class="fs-6">@L["min"]</small></div><div class="stat-label">@L["Avg. Delivery Time"]</div></div>
+</div>
+
+<div class="table-card">
+	<div class="table-header"><h3>@L["Recent Deliveries"]</h3></div>
+	<div class="table-responsive">
+		<table class="custom-table">
+			<thead><tr><th>@L["Order"]</th><th>@L["Customer"]</th><th>@L["Address"]</th><th>@L["Total"]</th><th>@L["Status"]</th><th>@L["Date"]</th></tr></thead>
+			<tbody>
+				@if (!Model.Orders.Any())
+				{
+					<tr><td colspan="6" class="text-center text-secondary py-4">@L["No deliveries yet."]</td></tr>
+				}
+				@foreach (var o in Model.Orders)
+				{
+					<tr>
+						<td><a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id"><strong>#@o.OrderNumber</strong></a></td>
+						<td>@o.CustomerName</td>
+						<td class="small text-secondary">@o.Address</td>
+						<td dir="ltr">@s.Money(o.Total)</td>
+						<td><partial name="_StatusBadge" model="o.Status.ToString()" /></td>
+						<td class="small">@L.Date(o.CreatedAt.ToLocalTime(), "dd MMM, hh:mm tt")</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+</div>

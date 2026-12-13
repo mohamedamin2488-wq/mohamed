@@ -1,0 +1,4 @@
+@model string
+<span class="status-badge @Model.Replace(" ", "").ToLowerInvariant()">
+	<i class="bi bi-circle-fill" style="font-size: 7px;"></i> @L[Model]
+</span>

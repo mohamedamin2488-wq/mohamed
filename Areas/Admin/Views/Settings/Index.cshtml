@@ -1,0 +1,109 @@
+@model SiteSetting
+@{
+	ViewData["Title"] = L["Settings"];
+}
+<div class="page-header">
+	<h1>@L["Site Settings"]</h1>
+	<p>@L["Restaurant information shown across the public website."]</p>
+</div>
+
+<form asp-action="Index" method="post" novalidate>
+	<input type="hidden" asp-for="Id" />
+	<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+	<div class="row">
+		<div class="col-lg-8">
+			<div class="card">
+				<div class="card-header"><h5 class="mb-0"><i class="bi bi-shop"></i> @L["General"]</h5></div>
+				<div class="card-body p-4">
+					<div class="mb-3">
+						<label asp-for="RestaurantName" class="form-label">@L["Restaurant Name"]</label>
+						<input asp-for="RestaurantName" class="form-control" />
+						<span asp-validation-for="RestaurantName" class="text-danger small"></span>
+					</div>
+					<div class="mb-3">
+						<label asp-for="HeroTitle" class="form-label">@L["Hero Title"]</label>
+						<input asp-for="HeroTitle" class="form-control" />
+					</div>
+					<div class="mb-3">
+						<label asp-for="HeroSubtitle" class="form-label">@L["Hero Subtitle"]</label>
+						<textarea asp-for="HeroSubtitle" class="form-control" rows="2"></textarea>
+					</div>
+					<div class="mb-0">
+						<label asp-for="AboutText" class="form-label">@L["About Text"]</label>
+						<textarea asp-for="AboutText" class="form-control" rows="5"></textarea>
+					</div>
+				</div>
+			</div>
+
+			<div class="card">
+				<div class="card-header"><h5 class="mb-0"><i class="bi bi-telephone"></i> @L["Contact & Hours"]</h5></div>
+				<div class="card-body p-4">
+					<div class="row">
+						<div class="col-md-6 mb-3">
+							<label asp-for="Phone" class="form-label">@L["Phone"]</label>
+							<input asp-for="Phone" class="form-control" />
+						</div>
+						<div class="col-md-6 mb-3">
+							<label asp-for="Email" class="form-label">@L["Email"]</label>
+							<input asp-for="Email" class="form-control" />
+							<span asp-validation-for="Email" class="text-danger small"></span>
+						</div>
+						<div class="col-12 mb-3">
+							<label asp-for="Address" class="form-label">@L["Address"]</label>
+							<input asp-for="Address" class="form-control" />
+						</div>
+						<div class="col-md-6 mb-3">
+							<label asp-for="OpeningDays" class="form-label">@L["Opening Days"]</label>
+							<input asp-for="OpeningDays" class="form-control" placeholder="@L["Everyday"]" />
+						</div>
+						<div class="col-md-6 mb-3">
+							<label asp-for="OpeningHours" class="form-label">@L["Opening Hours"]</label>
+							<input asp-for="OpeningHours" class="form-control" placeholder="10:00 AM – 11:00 PM" />
+						</div>
+						<div class="col-12">
+							<label asp-for="MapEmbedUrl" class="form-label">@L["Google Maps Embed URL"]</label>
+							<input asp-for="MapEmbedUrl" class="form-control" />
+							<div class="form-text">@L["Google Maps → Share → Embed a map → copy the src URL."]</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="col-lg-4">
+			<div class="card">
+				<div class="card-header"><h5 class="mb-0"><i class="bi bi-truck"></i> @L["Delivery & Pricing"]</h5></div>
+				<div class="card-body p-4">
+					<div class="mb-3">
+						<label asp-for="CurrencySymbol" class="form-label">@L["Currency Symbol"]</label>
+						<input asp-for="CurrencySymbol" class="form-control" />
+					</div>
+					<div class="mb-3">
+						<label asp-for="DeliveryFee" class="form-label">@L["Delivery Fee"]</label>
+						<input asp-for="DeliveryFee" class="form-control" type="number" step="0.01" min="0" />
+						<span asp-validation-for="DeliveryFee" class="text-danger small"></span>
+					</div>
+					<div class="mb-0">
+						<label asp-for="FreeDeliveryThreshold" class="form-label">@L["Free delivery above"]</label>
+						<input asp-for="FreeDeliveryThreshold" class="form-control" type="number" step="0.01" min="0" />
+						<div class="form-text">@L["Set 0 to always charge delivery."]</div>
+					</div>
+				</div>
+			</div>
+			<div class="card">
+				<div class="card-header"><h5 class="mb-0"><i class="bi bi-share"></i> @L["Social Links"]</h5></div>
+				<div class="card-body p-4">
+					<div class="mb-3"><label asp-for="FacebookUrl" class="form-label">@L["Facebook"]</label><input asp-for="FacebookUrl" class="form-control" placeholder="https://" /><span asp-validation-for="FacebookUrl" class="text-danger small"></span></div>
+					<div class="mb-3"><label asp-for="InstagramUrl" class="form-label">@L["Instagram"]</label><input asp-for="InstagramUrl" class="form-control" placeholder="https://" /><span asp-validation-for="InstagramUrl" class="text-danger small"></span></div>
+					<div class="mb-3"><label asp-for="TwitterUrl" class="form-label">@L["Twitter / X"]</label><input asp-for="TwitterUrl" class="form-control" placeholder="https://" /><span asp-validation-for="TwitterUrl" class="text-danger small"></span></div>
+					<div class="mb-0"><label asp-for="LinkedinUrl" class="form-label">@L["LinkedIn"]</label><input asp-for="LinkedinUrl" class="form-control" placeholder="https://" /><span asp-validation-for="LinkedinUrl" class="text-danger small"></span></div>
+				</div>
+			</div>
+			<div class="d-grid">
+				<button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-check-lg"></i> @L["Save Settings"]</button>
+			</div>
+		</div>
+	</div>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

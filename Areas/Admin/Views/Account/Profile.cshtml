@@ -1,0 +1,51 @@
+@model ProfileViewModel
+@{
+	ViewData["Title"] = L["My Profile"];
+}
+<div class="page-header">
+	<h1>@L["My Profile"]</h1>
+	<p>@L["Update your name, login email and password."]</p>
+</div>
+
+<div class="row">
+	<div class="col-lg-7">
+		<div class="card">
+			<div class="card-body p-4">
+				<form asp-action="Profile" method="post" novalidate>
+					<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+					<div class="mb-3">
+						<label asp-for="FullName" class="form-label">@L["Full Name"]</label>
+						<input asp-for="FullName" class="form-control" />
+						<span asp-validation-for="FullName" class="text-danger small"></span>
+					</div>
+					<div class="mb-4">
+						<label asp-for="Email" class="form-label">@L["Email"]</label>
+						<input asp-for="Email" class="form-control" />
+						<span asp-validation-for="Email" class="text-danger small"></span>
+					</div>
+					<h6 class="text-secondary mb-3">@L["Change password"] <small>(@L["leave empty to keep current"])</small></h6>
+					<div class="mb-3">
+						<label asp-for="CurrentPassword" class="form-label">@L["Current Password"]</label>
+						<input asp-for="CurrentPassword" class="form-control" autocomplete="current-password" />
+						<span asp-validation-for="CurrentPassword" class="text-danger small"></span>
+					</div>
+					<div class="row">
+						<div class="col-md-6 mb-3">
+							<label asp-for="NewPassword" class="form-label">@L["New Password"]</label>
+							<input asp-for="NewPassword" class="form-control" autocomplete="new-password" />
+							<span asp-validation-for="NewPassword" class="text-danger small"></span>
+						</div>
+						<div class="col-md-6 mb-3">
+							<label asp-for="ConfirmPassword" class="form-label">@L["Confirm New Password"]</label>
+							<input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+							<span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+						</div>
+					</div>
+					<button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> @L["Save Changes"]</button>
+				</form>
+			</div>
+		</div>
+	</div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

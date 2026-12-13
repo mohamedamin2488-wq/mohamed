@@ -1,0 +1,216 @@
+@model Order
+@inject ISiteSettingsService SettingsService
+@{
+	ViewData["Title"] = L["Order {0}", Model.OrderNumber];
+	var s = await SettingsService.GetAsync();
+	var riders = (List<DeliveryRider>)ViewBag.Riders;
+	var flow = new[] { OrderStatus.Pending, OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Delivering, OrderStatus.Delivered };
+	var idx = Array.IndexOf(flow, Model.Status);
+	OrderStatus? next = idx >= 0 && idx < flow.Length - 1 ? flow[idx + 1] : null;
+	var paid = Model.Payments.Where(p => p.Status == TransactionStatus.Completed).Sum(p => p.Amount);
+	var due = Math.Max(0, Model.Total - paid);
+	var returnUrl = Context.Request.Path.ToString();
+}
+<div class="page-header d-flex justify-content-between align-items-end flex-wrap gap-3 no-print">
+	<div>
+		<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left"></i> @L["Orders"]</a>
+		<h1>#@Model.OrderNumber <partial name="_StatusBadge" model="Model.Status.ToString()" /> <partial name="_StatusBadge" model="Model.PaymentStatus.ToString()" /></h1>
+		<p>@L["Placed on {0}", L.Date(Model.CreatedAt.ToLocalTime(), "dddd, dd MMM yyyy - hh:mm tt")]
+			@if (Model.UpdatedAt.HasValue) { <span>· @L["last updated {0}", L.Date(Model.UpdatedAt.Value.ToLocalTime(), "dd MMM, hh:mm tt")]</span> }</p>
+	</div>
+	<div class="d-flex gap-2 flex-wrap">
+		@if (next.HasValue && !(next == OrderStatus.Delivering && Model.RiderId is null))
+		{
+			<form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
+				<input type="hidden" name="status" value="@next" />
+				<button type="submit" class="btn btn-primary"><i class="bi bi-arrow-right-circle"></i> @L["Mark as {0}", L.Enum(next.Value)]</button>
+			</form>
+		}
+		@if (Model.Status != OrderStatus.Cancelled && Model.Status != OrderStatus.Delivered)
+		{
+			<form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post" data-confirm="@L["Cancel order #{0}?", Model.OrderNumber]">
+				<input type="hidden" name="status" value="@OrderStatus.Cancelled" />
+				<button type="submit" class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> @L["Cancel Order"]</button>
+			</form>
+		}
+		<button type="button" class="btn btn-secondary-custom" onclick="window.print()"><i class="bi bi-printer"></i> @L["Print"]</button>
+	</div>
+</div>
+
+<div class="row">
+	<div class="col-lg-8 mb-4">
+		<div class="table-card mb-4">
+			<div class="table-header"><h3>@L["Items"]</h3></div>
+			<div class="table-responsive">
+				<table class="custom-table">
+					<thead><tr><th>@L["Item"]</th><th class="text-center">@L["Qty"]</th><th class="text-end">@L["Unit Price"]</th><th class="text-end">@L["Total"]</th></tr></thead>
+					<tbody>
+						@foreach (var i in Model.Items)
+						{
+							<tr>
+								<td><strong>@i.ItemName</strong></td>
+								<td class="text-center">@i.Quantity</td>
+								<td class="text-end" dir="ltr">@s.Money(i.UnitPrice)</td>
+								<td class="text-end" dir="ltr">@s.Money(i.LineTotal)</td>
+							</tr>
+						}
+					</tbody>
+					<tfoot>
+						<tr><td colspan="3" class="text-end text-secondary">@L["Subtotal"]</td><td class="text-end" dir="ltr">@s.Money(Model.Subtotal)</td></tr>
+						<tr><td colspan="3" class="text-end text-secondary">@L["Delivery Fee"]</td><td class="text-end">@(Model.DeliveryFee == 0 ? L["Free"] : s.Money(Model.DeliveryFee))</td></tr>
+						<tr class="order-total-row"><td colspan="3" class="text-end">@L["Total"]</td><td class="text-end" dir="ltr">@s.Money(Model.Total)</td></tr>
+					</tfoot>
+				</table>
+			</div>
+		</div>
+
+		<div class="table-card">
+			<div class="table-header">
+				<h3>@L["Payments"]</h3>
+				<div class="d-flex gap-3 small">
+					<span>@L["Paid"]: <strong class="text-success" dir="ltr">@s.Money(paid)</strong></span>
+					<span>@L["Amount Due"]: <strong class="@(due > 0 ? "text-warning" : "")" dir="ltr">@s.Money(due)</strong></span>
+				</div>
+			</div>
+			<div class="table-responsive">
+				<table class="custom-table">
+					<thead><tr><th>@L["Date"]</th><th>@L["Method"]</th><th>@L["Reference"]</th><th>@L["Recorded By"]</th><th>@L["Amount"]</th><th>@L["Status"]</th><th class="no-print"></th></tr></thead>
+					<tbody>
+						@if (!Model.Payments.Any())
+						{
+							<tr><td colspan="7" class="text-center text-secondary py-4">@L["No payments recorded yet."]</td></tr>
+						}
+						@foreach (var p in Model.Payments)
+						{
+							<tr>
+								<td class="small">@L.Date(p.PaidAt.ToLocalTime(), "dd MMM yyyy, hh:mm tt")</td>
+								<td>@L.Enum(p.Method)</td>
+								<td class="small text-secondary">@(p.Reference ?? (p.Notes is null ? "—" : L[p.Notes]))</td>
+								<td class="small text-secondary">@(p.RecordedBy ?? "—")</td>
+								<td><strong dir="ltr">@s.Money(p.Amount)</strong></td>
+								<td><partial name="_StatusBadge" model="p.Status.ToString()" /></td>
+								<td class="no-print">
+									@if (p.Status == TransactionStatus.Completed)
+									{
+										<form asp-controller="Payments" asp-action="Refund" asp-route-id="@p.Id" method="post" data-confirm="@L["Refund this payment of {0}?", s.Money(p.Amount)]">
+											<input type="hidden" name="returnUrl" value="@returnUrl" />
+											<button type="submit" class="action-icon-btn warning" title="@L["Refund"]"><i class="bi bi-arrow-counterclockwise"></i></button>
+										</form>
+									}
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+
+			@if (due > 0 && Model.Status != OrderStatus.Cancelled)
+			{
+				<form asp-controller="Payments" asp-action="Record" method="post" class="record-payment no-print">
+					<input type="hidden" name="orderId" value="@Model.Id" />
+					<input type="hidden" name="returnUrl" value="@returnUrl" />
+					<h6 class="mb-3"><i class="bi bi-plus-circle"></i> @L["Record Payment"]</h6>
+					<div class="row g-2 align-items-end">
+						<div class="col-md-3">
+							<label class="form-label small">@L["Amount"]</label>
+							<input type="number" name="amount" step="0.01" min="0.01" max="@due.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" value="@due.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" class="form-control" required />
+						</div>
+						<div class="col-md-3">
+							<label class="form-label small">@L["Method"]</label>
+							<select name="method" class="form-select">
+								@foreach (var m in Enum.GetValues<PaymentMethod>())
+								{
+									<option value="@m" selected="@(m == Model.PaymentMethod)">@L.Enum(m)</option>
+								}
+							</select>
+						</div>
+						<div class="col-md-4">
+							<label class="form-label small">@L["Reference"] <span class="text-secondary">(@L["optional"])</span></label>
+							<input type="text" name="reference" maxlength="100" class="form-control" placeholder="@L["Transaction / receipt #"]" />
+						</div>
+						<div class="col-md-2 d-grid">
+							<button type="submit" class="btn btn-primary">@L["Record"]</button>
+						</div>
+					</div>
+				</form>
+			}
+		</div>
+	</div>
+
+	<div class="col-lg-4">
+		<div class="table-card mb-4">
+			<div class="table-header">
+				<h3>@L["Customer"]</h3>
+				@if (Model.CustomerId.HasValue)
+				{
+					<a asp-controller="Customers" asp-action="Details" asp-route-id="@Model.CustomerId" class="filter-btn no-print">@L["Profile"]</a>
+				}
+			</div>
+			<ul class="detail-list">
+				<li><i class="bi bi-person"></i><span>@Model.CustomerName</span></li>
+				<li><i class="bi bi-telephone"></i><a href="tel:@Model.Phone" dir="ltr">@Model.Phone</a></li>
+				@if (!string.IsNullOrEmpty(Model.Email))
+				{
+					<li><i class="bi bi-envelope"></i><a href="mailto:@Model.Email">@Model.Email</a></li>
+				}
+				<li><i class="bi bi-geo-alt"></i><span>@Model.Address</span></li>
+				<li><i class="bi bi-credit-card"></i><span>@L.Enum(Model.PaymentMethod)</span></li>
+			</ul>
+			@if (!string.IsNullOrEmpty(Model.Notes))
+			{
+				<div class="order-notes"><i class="bi bi-sticky"></i> @Model.Notes</div>
+			}
+		</div>
+
+		<div class="table-card mb-4">
+			<div class="table-header"><h3>@L["Delivery Rider"]</h3></div>
+			@if (Model.Rider is not null)
+			{
+				<div class="d-flex align-items-center gap-3 mb-3">
+					<div class="customer-avatar">@Model.Rider.FullName[..1]</div>
+					<div class="flex-grow-1">
+						<h6 class="mb-0"><a asp-controller="Riders" asp-action="Details" asp-route-id="@Model.Rider.Id">@Model.Rider.FullName</a></h6>
+						<small class="text-secondary" dir="ltr">@Model.Rider.Phone</small>
+					</div>
+					<partial name="_StatusBadge" model="Model.Rider.Status.ToString()" />
+				</div>
+			}
+			else
+			{
+				<p class="text-secondary small">@L["No rider assigned yet."]</p>
+			}
+			@if (Model.Status is not (OrderStatus.Delivered or OrderStatus.Cancelled))
+			{
+				<form asp-action="AssignRider" asp-route-id="@Model.Id" method="post" class="no-print">
+					<select name="riderId" class="form-select mb-2">
+						<option value="">— @L["No rider"] —</option>
+						@foreach (var r in riders)
+						{
+							<option value="@r.Id" selected="@(r.Id == Model.RiderId)">@r.FullName (@L.Enum(r.Status))</option>
+						}
+					</select>
+					<div class="d-flex gap-2">
+						<button type="submit" class="btn btn-outline-primary flex-fill">@L["Assign"]</button>
+						@if (Model.Status != OrderStatus.Delivering)
+						{
+							<button type="submit" name="startDelivery" value="true" class="btn btn-primary flex-fill"><i class="bi bi-bicycle"></i> @L["Assign & Dispatch"]</button>
+						}
+					</div>
+				</form>
+			}
+		</div>
+
+		<div class="table-card no-print">
+			<div class="table-header"><h3>@L["Change Status"]</h3></div>
+			<form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+				<select name="status" class="form-select">
+					@foreach (var st in Enum.GetValues<OrderStatus>())
+					{
+						<option value="@st" selected="@(st == Model.Status)">@L.Enum(st)</option>
+					}
+				</select>
+				<button type="submit" class="btn btn-primary">@L["Update"]</button>
+			</form>
+		</div>
+	</div>
+</div>

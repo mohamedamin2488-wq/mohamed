@@ -1,0 +1,91 @@
+@model MenuItem
+@{
+	var isEdit = Model.Id > 0;
+	ViewData["Title"] = isEdit ? L["Edit Menu Item"] : L["Add Menu Item"];
+}
+<div class="page-header">
+	<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left"></i> @L["Menu Items"]</a>
+	<h1>@ViewData["Title"]</h1>
+</div>
+
+<form asp-action="@(isEdit ? "Edit" : "Create")" method="post" enctype="multipart/form-data" novalidate>
+	<input type="hidden" asp-for="Id" />
+	<div class="row">
+		<div class="col-lg-8">
+			<div class="card">
+				<div class="card-header"><h5 class="mb-0">@L["Item Details"]</h5></div>
+				<div class="card-body p-4">
+					<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+					<div class="mb-3">
+						<label asp-for="Name" class="form-label">@L["Name"]</label>
+						<input asp-for="Name" class="form-control" />
+						<span asp-validation-for="Name" class="text-danger small"></span>
+					</div>
+					<div class="mb-3">
+						<label asp-for="Description" class="form-label">@L["Description"]</label>
+						<textarea asp-for="Description" class="form-control" rows="4"></textarea>
+						<span asp-validation-for="Description" class="text-danger small"></span>
+					</div>
+					<div class="row">
+						<div class="col-md-4 mb-3">
+							<label asp-for="CategoryId" class="form-label">@L["Category"]</label>
+							<select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select">
+								<option value="">— @L["Select"] —</option>
+							</select>
+							<span asp-validation-for="CategoryId" class="text-danger small"></span>
+						</div>
+						<div class="col-md-4 mb-3">
+							<label asp-for="Price" class="form-label">@L["Price"]</label>
+							<input asp-for="Price" class="form-control" type="number" step="0.01" min="0" />
+							<span asp-validation-for="Price" class="text-danger small"></span>
+						</div>
+						<div class="col-md-4 mb-3">
+							<label asp-for="OldPrice" class="form-label">@L["Old Price"]</label>
+							<input asp-for="OldPrice" class="form-control" type="number" step="0.01" min="0" />
+							<div class="form-text">@L["Optional — shows a sale badge."]</div>
+							<span asp-validation-for="OldPrice" class="text-danger small"></span>
+						</div>
+					</div>
+					<div class="d-flex gap-4 flex-wrap">
+						<div class="form-check form-switch">
+							<input asp-for="IsAvailable" class="form-check-input" role="switch" />
+							<label asp-for="IsAvailable" class="form-check-label">@L["Available for ordering"]</label>
+						</div>
+						<div class="form-check form-switch">
+							<input asp-for="IsFeatured" class="form-check-input" role="switch" />
+							<label asp-for="IsFeatured" class="form-check-label">@L["Featured on home page"]</label>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="col-lg-4">
+			<div class="card">
+				<div class="card-header"><h5 class="mb-0">@L["Image"]</h5></div>
+				<div class="card-body p-4">
+					<div id="imagePreview" class="image-preview @(string.IsNullOrEmpty(Model.ImageUrl) ? "" : "has-image")"
+						 style="@(string.IsNullOrEmpty(Model.ImageUrl) ? "" : $"background-image:url('{Model.ImageUrl}')")">
+						<i class="bi bi-cloud-arrow-up"></i>
+						<p>@L["Click to upload"]</p>
+						<small>@L["JPG, PNG, WEBP – max 3 MB"]</small>
+					</div>
+					<input asp-for="ImageFile" type="file" accept="image/*" class="d-none" data-image-input="#imagePreview" />
+					<span asp-validation-for="ImageFile" class="text-danger small d-block mt-2"></span>
+					@if (isEdit && !string.IsNullOrEmpty(Model.ImageUrl))
+					{
+						<div class="form-check mt-3">
+							<input class="form-check-input" type="checkbox" name="removeImage" value="true" id="removeImage" />
+							<label class="form-check-label" for="removeImage">@L["Remove current image"]</label>
+						</div>
+					}
+				</div>
+			</div>
+			<div class="d-grid gap-2">
+				<button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> @L[isEdit ? "Save Changes" : "Add Item"]</button>
+				<a asp-action="Index" class="btn btn-secondary-custom">@L["Cancel"]</a>
+			</div>
+		</div>
+	</div>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

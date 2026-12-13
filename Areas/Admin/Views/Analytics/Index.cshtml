@@ -1,0 +1,168 @@
+@model AnalyticsViewModel
+@using System.Text.Json
+@inject ISiteSettingsService SettingsService
+@{
+	ViewData["Title"] = L["Analytics"];
+	var s = await SettingsService.GetAsync();
+	string? range = ViewBag.Range;
+	var ranges = new[] { ("today", "Today"), ("7d", "7 Days"), ("month", "This Month"), ("30d", "30 Days"), ("90d", "90 Days"), ("year", "This Year") };
+	var revChange = DashboardViewModel.Change(Model.Revenue, Model.PreviousRevenue);
+	var ordChange = DashboardViewModel.Change(Model.Orders, Model.PreviousOrders);
+	var data = new
+	{
+		currency = s.CurrencySymbol,
+		labels = new { revenue = L["Revenue"], orders = L["Orders"] },
+		daily = new { labels = Model.DailyRevenue.Labels, revenue = Model.DailyRevenue.Values, orders = Model.DailyOrders.Values },
+		category = Model.ByCategory,
+		hour = Model.ByHour,
+		weekday = Model.ByWeekday,
+		payment = Model.ByPayment
+	};
+}
+<div class="page-header d-flex justify-content-between align-items-end flex-wrap gap-3">
+	<div>
+		<h1>@L["Analytics"]</h1>
+		<p>@L["Performance from {0} to {1}", L.Date(Model.From, "dd MMM yyyy"), L.Date(Model.To, "dd MMM yyyy")]</p>
+	</div>
+	<form method="get" class="d-flex gap-2 flex-wrap align-items-center">
+		<input type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:auto" />
+		<input type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:auto" />
+		<button type="submit" class="btn btn-primary btn-sm">@L["Apply"]</button>
+	</form>
+</div>
+
+<div class="status-tabs">
+	@foreach (var (key, label) in ranges)
+	{
+		<a asp-action="Index" asp-route-range="@key" class="status-tab @(range == key || (range is null && key == "30d" && Context.Request.Query.Count == 0) ? "active" : "")">@L[label]</a>
+	}
+</div>
+
+<div class="stats-grid">
+	<div class="stat-card">
+		<div class="stat-header"><div class="stat-icon success"><i class="bi bi-cash-stack"></i></div>
+			<div class="stat-trend @(revChange >= 0 ? "up" : "down")" dir="ltr"><i class="bi @(revChange >= 0 ? "bi-arrow-up" : "bi-arrow-down")"></i> @Math.Abs(revChange)%</div></div>
+		<div class="stat-value" dir="ltr">@s.Money(Model.Revenue)</div>
+		<div class="stat-label">@L["Revenue"]</div>
+		<div class="stat-footer"><i class="bi bi-clock-history"></i><span>@L["vs {0} previous period", s.Money(Model.PreviousRevenue)]</span></div>
+	</div>
+	<div class="stat-card">
+		<div class="stat-header"><div class="stat-icon primary"><i class="bi bi-receipt"></i></div>
+			<div class="stat-trend @(ordChange >= 0 ? "up" : "down")" dir="ltr"><i class="bi @(ordChange >= 0 ? "bi-arrow-up" : "bi-arrow-down")"></i> @Math.Abs(ordChange)%</div></div>
+		<div class="stat-value">@Model.Orders</div>
+		<div class="stat-label">@L["Orders"]</div>
+		<div class="stat-footer"><i class="bi bi-x-octagon"></i><span>@L["{0}% cancelled", Model.CancellationRate]</span></div>
+	</div>
+	<div class="stat-card">
+		<div class="stat-header"><div class="stat-icon warning"><i class="bi bi-basket"></i></div></div>
+		<div class="stat-value" dir="ltr">@s.Money(Model.AverageOrderValue)</div>
+		<div class="stat-label">@L["Average Order Value"]</div>
+		<div class="stat-footer"><i class="bi bi-stopwatch"></i><span>@L["Avg. delivery {0} min", Model.AvgDeliveryMinutes]</span></div>
+	</div>
+	<div class="stat-card">
+		<div class="stat-header"><div class="stat-icon info"><i class="bi bi-people-fill"></i></div></div>
+		<div class="stat-value">@Model.NewCustomers</div>
+		<div class="stat-label">@L["New Customers"]</div>
+		<div class="stat-footer"><i class="bi bi-arrow-repeat"></i><span>@L["{0} returning · {1} bookings ({2} guests)", Model.ReturningCustomers, Model.Reservations, Model.Guests]</span></div>
+	</div>
+</div>
+
+<div class="row">
+	<div class="col-12 mb-4">
+		<div class="chart-card">
+			<div class="chart-header"><h3>@L["Revenue & Orders"]</h3></div>
+			<div class="chart-wrap"><canvas id="aDaily"></canvas></div>
+		</div>
+	</div>
+	<div class="col-lg-6 mb-4">
+		<div class="chart-card h-100">
+			<div class="chart-header"><h3>@L["Sales by Category"]</h3></div>
+			<div class="chart-wrap chart-wrap-sm"><canvas id="aCategory"></canvas></div>
+		</div>
+	</div>
+	<div class="col-lg-6 mb-4">
+		<div class="chart-card h-100">
+			<div class="chart-header"><h3>@L["Payment Methods"]</h3></div>
+			<div class="chart-wrap chart-wrap-sm"><canvas id="aPayment"></canvas></div>
+		</div>
+	</div>
+	<div class="col-lg-7 mb-4">
+		<div class="chart-card h-100">
+			<div class="chart-header"><h3>@L["Peak Hours"]</h3><small class="text-secondary">@L["Orders per hour of day"]</small></div>
+			<div class="chart-wrap chart-wrap-sm"><canvas id="aHour"></canvas></div>
+		</div>
+	</div>
+	<div class="col-lg-5 mb-4">
+		<div class="chart-card h-100">
+			<div class="chart-header"><h3>@L["Revenue by Weekday"]</h3></div>
+			<div class="chart-wrap chart-wrap-sm"><canvas id="aWeekday"></canvas></div>
+		</div>
+	</div>
+</div>
+
+<div class="row">
+	<div class="col-xl-5 mb-4">
+		<div class="table-card h-100">
+			<div class="table-header"><h3>@L["Best Selling Items"]</h3></div>
+			@if (!Model.TopItems.Any()) { <p class="text-secondary mb-0">@L["No sales data yet."]</p> }
+			<ul class="top-items">
+				@{ var maxRev = Model.TopItems.Select(t => t.Revenue).DefaultIfEmpty(1).Max(); }
+				@foreach (var t in Model.TopItems)
+				{
+					<li>
+						<img src="@(t.ImageUrl ?? "/images/f1.png")" alt="" />
+						<div class="flex-grow-1">
+							<h6>@t.Name</h6>
+							<div class="progress mt-1" style="height: 5px"><div class="progress-bar" style="width:@((int)(t.Revenue / (maxRev == 0 ? 1 : maxRev) * 100))%"></div></div>
+							<small>@L["{0} sold", t.Quantity]</small>
+						</div>
+						<strong dir="ltr">@s.Money(t.Revenue)</strong>
+					</li>
+				}
+			</ul>
+		</div>
+	</div>
+	<div class="col-xl-4 mb-4">
+		<div class="table-card h-100">
+			<div class="table-header"><h3>@L["Top Customers"]</h3></div>
+			@if (!Model.TopCustomers.Any()) { <p class="text-secondary mb-0">@L["No data for this period."]</p> }
+			<ul class="booking-list">
+				@foreach (var c in Model.TopCustomers)
+				{
+					<li>
+						<div class="customer-avatar">@c.Customer.FullName[..1]</div>
+						<div class="flex-grow-1">
+							<h6><a asp-controller="Customers" asp-action="Details" asp-route-id="@c.Customer.Id">@c.Customer.FullName</a></h6>
+							<small>@L["{0} orders", c.OrdersCount]</small>
+						</div>
+						<strong dir="ltr">@s.Money(c.TotalSpent)</strong>
+					</li>
+				}
+			</ul>
+		</div>
+	</div>
+	<div class="col-xl-3 mb-4">
+		<div class="table-card h-100">
+			<div class="table-header"><h3>@L["Rider Performance"]</h3></div>
+			@if (!Model.RiderPerformance.Any()) { <p class="text-secondary mb-0">@L["No deliveries in this period."]</p> }
+			<ul class="booking-list">
+				@foreach (var r in Model.RiderPerformance)
+				{
+					<li>
+						<div class="customer-avatar"><i class="bi bi-bicycle"></i></div>
+						<div class="flex-grow-1">
+							<h6><a asp-controller="Riders" asp-action="Details" asp-route-id="@r.Rider.Id">@r.Rider.FullName</a></h6>
+							<small>@L["{0} deliveries", r.Delivered]</small>
+						</div>
+						<strong dir="ltr" class="small">@s.Money(r.CollectedToday)</strong>
+					</li>
+				}
+			</ul>
+		</div>
+	</div>
+</div>
+
+@section Scripts {
+	<script>window.analyticsData = @Html.Raw(JsonSerializer.Serialize(data, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));</script>
+	<script src="~/Admin/assets/js/analytics.js" asp-append-version="true"></script>
+}

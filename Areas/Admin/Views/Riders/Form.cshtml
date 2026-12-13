@@ -1,0 +1,79 @@
+@model DeliveryRider
+@{
+	var isEdit = Model.Id > 0;
+	ViewData["Title"] = L[isEdit ? "Edit Rider" : "Add Rider"];
+}
+<div class="page-header">
+	<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left"></i> @L["Delivery Riders"]</a>
+	<h1>@ViewData["Title"]</h1>
+</div>
+
+<form asp-action="@(isEdit ? "Edit" : "Create")" method="post" enctype="multipart/form-data" novalidate>
+	<input type="hidden" asp-for="Id" />
+	<div class="row">
+		<div class="col-lg-8">
+			<div class="card">
+				<div class="card-body p-4">
+					<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+					<div class="row">
+						<div class="col-md-6 mb-3">
+							<label asp-for="FullName" class="form-label">@L["Full Name"]</label>
+							<input asp-for="FullName" class="form-control" />
+							<span asp-validation-for="FullName" class="text-danger small"></span>
+						</div>
+						<div class="col-md-6 mb-3">
+							<label asp-for="Phone" class="form-label">@L["Phone"]</label>
+							<input asp-for="Phone" class="form-control" dir="ltr" />
+							<span asp-validation-for="Phone" class="text-danger small"></span>
+						</div>
+						<div class="col-md-6 mb-3">
+							<label asp-for="NationalId" class="form-label">@L["National ID"]</label>
+							<input asp-for="NationalId" class="form-control" dir="ltr" />
+						</div>
+						<div class="col-md-6 mb-3">
+							<label asp-for="Vehicle" class="form-label">@L["Vehicle"]</label>
+							<select asp-for="Vehicle" class="form-select">
+								@foreach (var v in Enum.GetValues<VehicleType>()) { <option value="@v">@L.Enum(v)</option> }
+							</select>
+						</div>
+						<div class="col-md-6 mb-3">
+							<label asp-for="PlateNumber" class="form-label">@L["Plate Number"]</label>
+							<input asp-for="PlateNumber" class="form-control" />
+						</div>
+						<div class="col-md-6 mb-3">
+							<label asp-for="Status" class="form-label">@L["Status"]</label>
+							<select asp-for="Status" class="form-select">
+								@foreach (var st in Enum.GetValues<RiderStatus>()) { <option value="@st">@L.Enum(st)</option> }
+							</select>
+						</div>
+						<div class="col-12">
+							<div class="form-check form-switch">
+								<input asp-for="IsActive" class="form-check-input" role="switch" />
+								<label asp-for="IsActive" class="form-check-label">@L["Active (can be assigned to orders)"]</label>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="col-lg-4">
+			<div class="card">
+				<div class="card-body p-4">
+					<label class="form-label">@L["Photo (optional)"]</label>
+					<div id="imagePreview" class="image-preview @(string.IsNullOrEmpty(Model.PhotoUrl) ? "" : "has-image")"
+						 style="@(string.IsNullOrEmpty(Model.PhotoUrl) ? "" : $"background-image:url('{Model.PhotoUrl}')")">
+						<i class="bi bi-person-bounding-box"></i><p>@L["Click to upload"]</p><small>@L["Max 3 MB"]</small>
+					</div>
+					<input asp-for="PhotoFile" type="file" accept="image/*" class="d-none" data-image-input="#imagePreview" />
+					<span asp-validation-for="PhotoFile" class="text-danger small d-block mt-2"></span>
+				</div>
+			</div>
+			<div class="d-grid gap-2">
+				<button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> @L["Save"]</button>
+				<a asp-action="Index" class="btn btn-secondary-custom">@L["Cancel"]</a>
+			</div>
+		</div>
+	</div>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

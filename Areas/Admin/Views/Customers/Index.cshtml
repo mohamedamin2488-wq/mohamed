@@ -1,0 +1,93 @@
+@model PagedResult<CustomerRow>
+@inject ISiteSettingsService SettingsService
+@{
+	ViewData["Title"] = L["Customers"];
+	var s = await SettingsService.GetAsync();
+	string sort = ViewBag.Sort;
+	var sorts = new[] { ("recent", "Newest"), ("spent", "Top spenders"), ("orders", "Most orders"), ("name", "Name") };
+}
+<div class="page-header d-flex justify-content-between align-items-end flex-wrap gap-3">
+	<div>
+		<h1>@L["Customers"]</h1>
+		<p>@L["Customers are added automatically when they order from the website, or you can add them manually."]</p>
+	</div>
+	<a asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus"></i> @L["Add Customer"]</a>
+</div>
+
+<div class="stats-grid stats-grid-3">
+	<div class="stat-card">
+		<div class="stat-header"><div class="stat-icon primary"><i class="bi bi-people-fill"></i></div></div>
+		<div class="stat-value">@ViewBag.TotalCustomers</div>
+		<div class="stat-label">@L["Total Customers"]</div>
+	</div>
+	<div class="stat-card">
+		<div class="stat-header"><div class="stat-icon success"><i class="bi bi-person-plus-fill"></i></div></div>
+		<div class="stat-value">@ViewBag.NewThisMonth</div>
+		<div class="stat-label">@L["New This Month"]</div>
+	</div>
+	<div class="stat-card">
+		<div class="stat-header"><div class="stat-icon info"><i class="bi bi-arrow-repeat"></i></div></div>
+		<div class="stat-value">@ViewBag.Repeat</div>
+		<div class="stat-label">@L["Repeat Customers"]</div>
+	</div>
+</div>
+
+<div class="table-card">
+	<form method="get" class="filter-bar">
+		<div class="filter-search">
+			<i class="bi bi-search"></i>
+			<input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="@L["Name, phone or email…"]" />
+		</div>
+		<select name="sort" class="form-select" data-autosubmit>
+			@foreach (var (key, label) in sorts)
+			{
+				<option value="@key" selected="@(sort == key)">@L["Sort: {0}", L[label]]</option>
+			}
+		</select>
+		<button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> @L["Filter"]</button>
+	</form>
+
+	<div class="table-responsive">
+		<table class="custom-table">
+			<thead>
+				<tr><th>@L["Customer"]</th><th>@L["Address"]</th><th class="text-center">@L["Orders"]</th><th>@L["Total Spent"]</th><th>@L["Last Order"]</th><th>@L["Status"]</th><th class="text-end">@L["Actions"]</th></tr>
+			</thead>
+			<tbody>
+				@if (!Model.Items.Any())
+				{
+					<tr><td colspan="7" class="text-center text-secondary py-5"><i class="bi bi-people fs-3 d-block mb-2"></i>@L["No customers found."]</td></tr>
+				}
+				@foreach (var r in Model.Items)
+				{
+					var c = r.Customer;
+					<tr>
+						<td>
+							<div class="order-customer">
+								<div class="customer-avatar">@(c.FullName.Length > 0 ? c.FullName[..1].ToUpper() : "?")</div>
+								<div class="customer-info">
+									<h6><a asp-action="Details" asp-route-id="@c.Id">@c.FullName</a></h6>
+									<p dir="ltr">@c.Phone</p>
+								</div>
+							</div>
+						</td>
+						<td class="small text-secondary text-truncate" style="max-width: 220px">@c.Address</td>
+						<td class="text-center">@r.OrdersCount</td>
+						<td><strong dir="ltr">@s.Money(r.TotalSpent)</strong></td>
+						<td class="small">@(r.LastOrderAt.HasValue ? L.Date(r.LastOrderAt.Value.ToLocalTime()) : "—")</td>
+						<td><partial name="_StatusBadge" model="@(c.IsActive ? "Active" : "Hidden")" /></td>
+						<td>
+							<div class="action-buttons justify-content-end">
+								<a asp-action="Details" asp-route-id="@c.Id" class="action-icon-btn" title="@L["View details"]"><i class="bi bi-eye"></i></a>
+								<a asp-action="Edit" asp-route-id="@c.Id" class="action-icon-btn" title="@L["Edit"]"><i class="bi bi-pencil"></i></a>
+								<form asp-action="Delete" asp-route-id="@c.Id" method="post" data-confirm="@L["Delete customer \"{0}\"? Their orders will be kept.", c.FullName]">
+									<button type="submit" class="action-icon-btn danger" title="@L["Delete"]"><i class="bi bi-trash"></i></button>
+								</form>
+							</div>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	<partial name="_Pager" model="(Model.Page, Model.TotalPages, Model.TotalCount, Model.PageSize)" />
+</div>

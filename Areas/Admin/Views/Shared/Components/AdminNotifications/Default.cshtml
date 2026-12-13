@@ -1,0 +1,47 @@
+@model AdminNotificationsViewModel
+<div class="dropdown notify-dropdown">
+	<div class="dropdown-toggle d-flex align-items-center" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" role="button">
+		<button class="action-btn" aria-label="@L["Notifications"]">
+			<i class="bi bi-bell-fill"></i>
+			@if (Model.Total > 0)
+			{
+				<span class="badge-notification">@(Model.Total > 99 ? "99+" : Model.Total.ToString())</span>
+			}
+		</button>
+	</div>
+
+	<div class="dropdown-menu dropdown-menu-end mt-2">
+		<div class="notify-summary">
+			<a asp-area="Admin" asp-controller="Orders" asp-action="Index" asp-route-status="Pending"><strong>@Model.PendingOrders</strong><span>@L["Orders"]</span></a>
+			<a asp-area="Admin" asp-controller="Reservations" asp-action="Index" asp-route-status="Pending" asp-route-when="all"><strong>@Model.PendingReservations</strong><span>@L["Bookings"]</span></a>
+			<a asp-area="Admin" asp-controller="Testimonials" asp-action="Index" asp-route-filter="pending"><strong>@Model.PendingReviews</strong><span>@L["Reviews"]</span></a>
+		</div>
+		<div class="scroll-y p-3 custom-scrollbar" style="max-height: 340px">
+			@if (Model.Items.Count == 0)
+			{
+				<div class="text-center text-secondary py-4">
+					<i class="bi bi-check2-all fs-2 d-block mb-2"></i>
+					@L["You're all caught up!"]
+				</div>
+			}
+			else
+			{
+				<ul class="timeline p-0">
+					@foreach (var n in Model.Items)
+					{
+						<li>
+							<a href="@n.Url" class="timeline-panel text-decoration-none">
+								<div class="media me-2 @n.CssClass"><i class="bi @n.Icon"></i></div>
+								<div class="media-body">
+									<h6 class="mb-1">@n.Title</h6>
+									<small class="d-block">@L.Date(n.Date.ToLocalTime(), "dd MMM yyyy - hh:mm tt")</small>
+								</div>
+							</a>
+						</li>
+					}
+				</ul>
+			}
+		</div>
+		<a class="all-notification" asp-area="Admin" asp-controller="Orders" asp-action="Index" asp-route-status="Pending">@L["View pending orders"] <i class="bi bi-arrow-right"></i></a>
+	</div>
+</div>

@@ -1,0 +1,46 @@
+@model List<Category>
+@{
+	ViewData["Title"] = L["Categories"];
+}
+<div class="page-header d-flex justify-content-between align-items-end flex-wrap gap-3">
+	<div>
+		<h1>@L["Categories"]</h1>
+		<p>@L["Organise your menu into sections. Inactive categories are hidden from the website."]</p>
+	</div>
+	<a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> @L["New Category"]</a>
+</div>
+
+<div class="table-card">
+	<div class="table-responsive">
+		<table class="custom-table">
+			<thead>
+				<tr><th>#</th><th>@L["Name"]</th><th>@L["Description"]</th><th>@L["Items"]</th><th>@L["Order"]</th><th>@L["Status"]</th><th class="text-end">@L["Actions"]</th></tr>
+			</thead>
+			<tbody>
+				@if (!Model.Any())
+				{
+					<tr><td colspan="7" class="text-center text-secondary py-5">@L["No categories yet."] <a asp-action="Create">@L["Create the first one"]</a></td></tr>
+				}
+				@foreach (var c in Model)
+				{
+					<tr>
+						<td class="text-secondary">@c.Id</td>
+						<td><strong>@c.Name</strong></td>
+						<td class="text-secondary">@c.Description</td>
+						<td><a asp-controller="MenuItems" asp-action="Index" asp-route-categoryId="@c.Id">@L["{0} items", c.MenuItems.Count]</a></td>
+						<td>@c.DisplayOrder</td>
+						<td><partial name="_StatusBadge" model="@(c.IsActive ? "Active" : "Hidden")" /></td>
+						<td>
+							<div class="action-buttons justify-content-end">
+								<a asp-action="Edit" asp-route-id="@c.Id" class="action-icon-btn" title="@L["Edit"]"><i class="bi bi-pencil"></i></a>
+								<form asp-action="Delete" asp-route-id="@c.Id" method="post" data-confirm="@L["Delete the category \"{0}\"?", c.Name]">
+									<button type="submit" class="action-icon-btn danger" title="@L["Delete"]"><i class="bi bi-trash"></i></button>
+								</form>
+							</div>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+</div>

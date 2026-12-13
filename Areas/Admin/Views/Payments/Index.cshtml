@@ -1,0 +1,135 @@
+@model PaymentsViewModel
+@inject ISiteSettingsService SettingsService
+@{
+	ViewData["Title"] = L["Payments"];
+	var s = await SettingsService.GetAsync();
+	PaymentMethod? method = ViewBag.Method;
+	TransactionStatus? status = ViewBag.Status;
+	var returnUrl = Context.Request.Path + Context.Request.QueryString;
+	var monthTotal = Model.ByMethod.Values.Sum();
+	string MethodIcon(PaymentMethod m) => m switch
+	{
+		PaymentMethod.CashOnDelivery => "bi-cash", PaymentMethod.CardOnDelivery => "bi-credit-card",
+		PaymentMethod.Wallet => "bi-phone", _ => "bi-bank"
+	};
+}
+<div class="page-header">
+	<h1>@L["Payments"]</h1>
+	<p>@L["Every payment collected or refunded, plus orders still awaiting payment."]</p>
+</div>
+
+<div class="stats-grid">
+	<div class="stat-card"><div class="stat-header"><div class="stat-icon success"><i class="bi bi-cash-stack"></i></div></div>
+		<div class="stat-value" dir="ltr">@s.Money(Model.CollectedToday)</div><div class="stat-label">@L["Collected Today"]</div></div>
+	<div class="stat-card"><div class="stat-header"><div class="stat-icon primary"><i class="bi bi-calendar-month"></i></div></div>
+		<div class="stat-value" dir="ltr">@s.Money(Model.CollectedThisMonth)</div><div class="stat-label">@L["Collected This Month"]</div></div>
+	<div class="stat-card"><div class="stat-header"><div class="stat-icon warning"><i class="bi bi-hourglass-split"></i></div></div>
+		<div class="stat-value" dir="ltr">@s.Money(Model.Outstanding)</div><div class="stat-label">@L["Outstanding"]</div>
+		<div class="stat-footer"><i class="bi bi-receipt"></i><span>@L["{0} unpaid orders", Model.UnpaidOrders]</span></div></div>
+	<div class="stat-card"><div class="stat-header"><div class="stat-icon info"><i class="bi bi-arrow-counterclockwise"></i></div></div>
+		<div class="stat-value" dir="ltr">@s.Money(Model.RefundedThisMonth)</div><div class="stat-label">@L["Refunded This Month"]</div></div>
+</div>
+
+<div class="row">
+	<div class="col-xl-8 mb-4">
+		<div class="table-card">
+			<div class="table-header"><h3>@L["Transactions"]</h3></div>
+			<form method="get" class="filter-bar">
+				<div class="filter-search">
+					<i class="bi bi-search"></i>
+					<input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="@L["Order #, customer or reference…"]" />
+				</div>
+				<select name="method" class="form-select" data-autosubmit>
+					<option value="">@L["Any method"]</option>
+					@foreach (var m in Enum.GetValues<PaymentMethod>()) { <option value="@m" selected="@(method == m)">@L.Enum(m)</option> }
+				</select>
+				<select name="status" class="form-select" data-autosubmit>
+					<option value="">@L["Any status"]</option>
+					@foreach (var st in Enum.GetValues<TransactionStatus>()) { <option value="@st" selected="@(status == st)">@L.Enum(st)</option> }
+				</select>
+				<input type="date" name="from" value="@ViewBag.From" class="form-control" title="@L["From"]" />
+				<input type="date" name="to" value="@ViewBag.To" class="form-control" title="@L["To"]" />
+				<button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i></button>
+				<a asp-action="Index" class="btn btn-secondary-custom">@L["Reset"]</a>
+			</form>
+			<div class="table-responsive">
+				<table class="custom-table">
+					<thead><tr><th>@L["Date"]</th><th>@L["Order"]</th><th>@L["Method"]</th><th>@L["Reference"]</th><th>@L["Amount"]</th><th>@L["Status"]</th><th></th></tr></thead>
+					<tbody>
+						@if (!Model.Payments.Items.Any())
+						{
+							<tr><td colspan="7" class="text-center text-secondary py-5"><i class="bi bi-credit-card fs-3 d-block mb-2"></i>@L["No payments found."]</td></tr>
+						}
+						@foreach (var p in Model.Payments.Items)
+						{
+							<tr>
+								<td class="small text-nowrap">@L.Date(p.PaidAt.ToLocalTime(), "dd MMM yyyy")<br /><span class="text-secondary">@L.Date(p.PaidAt.ToLocalTime(), "hh:mm tt")</span></td>
+								<td><a asp-controller="Orders" asp-action="Details" asp-route-id="@p.OrderId"><strong>#@p.Order?.OrderNumber</strong></a><br /><small class="text-secondary">@p.Order?.CustomerName</small></td>
+								<td><i class="bi @MethodIcon(p.Method)"></i> @L.Enum(p.Method)</td>
+								<td class="small text-secondary">@(p.Reference ?? (p.Notes is null ? "—" : L[p.Notes]))</td>
+								<td><strong dir="ltr" class="@(p.Status == TransactionStatus.Refunded ? "text-decoration-line-through text-secondary" : "")">@s.Money(p.Amount)</strong></td>
+								<td><partial name="_StatusBadge" model="p.Status.ToString()" /></td>
+								<td>
+									@if (p.Status == TransactionStatus.Completed)
+									{
+										<form asp-action="Refund" asp-route-id="@p.Id" method="post" data-confirm="@L["Refund this payment of {0}?", s.Money(p.Amount)]">
+											<input type="hidden" name="returnUrl" value="@returnUrl" />
+											<button type="submit" class="action-icon-btn warning" title="@L["Refund"]"><i class="bi bi-arrow-counterclockwise"></i></button>
+										</form>
+									}
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+			<partial name="_Pager" model="(Model.Payments.Page, Model.Payments.TotalPages, Model.Payments.TotalCount, Model.Payments.PageSize)" />
+		</div>
+	</div>
+
+	<div class="col-xl-4">
+		<div class="table-card mb-4">
+			<div class="table-header"><h3>@L["This Month by Method"]</h3></div>
+			@foreach (var m in Enum.GetValues<PaymentMethod>())
+			{
+				var amount = Model.ByMethod.TryGetValue(m, out var v) ? v : 0;
+				var pct = monthTotal == 0 ? 0 : (int)Math.Round(amount / monthTotal * 100);
+				<div class="method-row">
+					<div class="d-flex justify-content-between mb-1">
+						<span><i class="bi @MethodIcon(m)"></i> @L.Enum(m)</span>
+						<span dir="ltr">@s.Money(amount) <small class="text-secondary">(@pct%)</small></span>
+					</div>
+					<div class="progress" style="height: 6px"><div class="progress-bar" style="width: @pct%"></div></div>
+				</div>
+			}
+		</div>
+
+		<div class="table-card">
+			<div class="table-header">
+				<h3>@L["Awaiting Payment"]</h3>
+				<a asp-controller="Orders" asp-action="Index" asp-route-payment="Unpaid" class="filter-btn">@L["All"]</a>
+			</div>
+			@if (!Model.UnpaidList.Any())
+			{
+				<p class="text-secondary mb-0">@L["All orders are paid."]</p>
+			}
+			<ul class="booking-list">
+				@foreach (var o in Model.UnpaidList)
+				{
+					<li>
+						<div class="flex-grow-1">
+							<h6><a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">#@o.OrderNumber</a></h6>
+							<small>@o.CustomerName · @L.Enum(o.Status)</small>
+						</div>
+						<strong dir="ltr">@s.Money(o.Total)</strong>
+						<form asp-action="MarkPaid" method="post" data-confirm="@L["Mark order #{0} as fully paid?", o.OrderNumber]">
+							<input type="hidden" name="orderId" value="@o.Id" />
+							<input type="hidden" name="returnUrl" value="@returnUrl" />
+							<button type="submit" class="action-icon-btn success" title="@L["Mark as paid"]"><i class="bi bi-check-lg"></i></button>
+						</form>
+					</li>
+				}
+			</ul>
+		</div>
+	</div>
+</div>

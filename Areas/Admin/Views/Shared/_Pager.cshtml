@@ -1,0 +1,29 @@
+@model (int Page, int TotalPages, int TotalCount, int PageSize)
+@{
+	var query = Context.Request.Query;
+	string PageUrl(int p)
+	{
+		var dict = query.ToDictionary(k => k.Key, v => v.Value.ToString());
+		dict["page"] = p.ToString();
+		return Context.Request.Path + "?" + string.Join("&", dict.Where(kv => !string.IsNullOrEmpty(kv.Value))
+			.Select(kv => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value)}"));
+	}
+	var from = Model.TotalCount == 0 ? 0 : (Model.Page - 1) * Model.PageSize + 1;
+	var to = Math.Min(Model.Page * Model.PageSize, Model.TotalCount);
+}
+<div class="pager-bar">
+	<span class="text-secondary small">@L["Showing {0}–{1} of {2}", from, to, Model.TotalCount]</span>
+	@if (Model.TotalPages > 1)
+	{
+		<nav aria-label="Pagination">
+			<ul class="pagination pagination-sm mb-0">
+				<li class="page-item @(Model.Page <= 1 ? "disabled" : "")"><a class="page-link" href="@PageUrl(Model.Page - 1)">@(L.IsArabic ? "»" : "«")</a></li>
+				@for (var p = Math.Max(1, Model.Page - 2); p <= Math.Min(Model.TotalPages, Model.Page + 2); p++)
+				{
+					<li class="page-item @(p == Model.Page ? "active" : "")"><a class="page-link" href="@PageUrl(p)">@p</a></li>
+				}
+				<li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")"><a class="page-link" href="@PageUrl(Model.Page + 1)">@(L.IsArabic ? "«" : "»")</a></li>
+			</ul>
+		</nav>
+	}
+</div>

@@ -1,0 +1,51 @@
+@model Category
+@{
+	var isEdit = Model.Id > 0;
+	ViewData["Title"] = isEdit ? L["Edit Category"] : L["New Category"];
+}
+<div class="page-header">
+	<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left"></i> @L["Categories"]</a>
+	<h1>@ViewData["Title"]</h1>
+</div>
+
+<div class="row">
+	<div class="col-lg-7">
+		<div class="card">
+			<div class="card-body p-4">
+				<form asp-action="@(isEdit ? "Edit" : "Create")" method="post" novalidate>
+					<input type="hidden" asp-for="Id" />
+					<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+					<div class="mb-3">
+						<label asp-for="Name" class="form-label">@L["Name"]</label>
+						<input asp-for="Name" class="form-control" autofocus />
+						<span asp-validation-for="Name" class="text-danger small"></span>
+					</div>
+					<div class="mb-3">
+						<label asp-for="Description" class="form-label">@L["Description"]</label>
+						<textarea asp-for="Description" class="form-control" rows="3"></textarea>
+						<span asp-validation-for="Description" class="text-danger small"></span>
+					</div>
+					<div class="row">
+						<div class="col-md-6 mb-3">
+							<label asp-for="DisplayOrder" class="form-label">@L["Display Order"]</label>
+							<input asp-for="DisplayOrder" class="form-control" type="number" min="0" />
+							<div class="form-text">@L["Lower numbers appear first."]</div>
+						</div>
+						<div class="col-md-6 mb-3 d-flex align-items-center">
+							<div class="form-check form-switch mt-3">
+								<input asp-for="IsActive" class="form-check-input" role="switch" />
+								<label asp-for="IsActive" class="form-check-label">@L["Visible on website"]</label>
+							</div>
+						</div>
+					</div>
+					<div class="d-flex gap-2 mt-2">
+						<button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> @L["Save"]</button>
+						<a asp-action="Index" class="btn btn-secondary-custom">@L["Cancel"]</a>
+					</div>
+				</form>
+			</div>
+		</div>
+	</div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

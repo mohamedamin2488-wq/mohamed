@@ -1,0 +1,74 @@
+@model Customer
+@inject ISiteSettingsService SettingsService
+@{
+	ViewData["Title"] = Model.FullName;
+	var s = await SettingsService.GetAsync();
+	var valid = Model.Orders.Where(o => o.Status != OrderStatus.Cancelled).ToList();
+	var spent = valid.Sum(o => o.Total);
+	var avg = valid.Count == 0 ? 0 : spent / valid.Count;
+	var favorite = valid.SelectMany(o => o.Items).GroupBy(i => i.ItemName)
+		.OrderByDescending(g => g.Sum(i => i.Quantity)).Select(g => g.Key).FirstOrDefault();
+}
+<div class="page-header d-flex justify-content-between align-items-end flex-wrap gap-3">
+	<div>
+		<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left"></i> @L["Customers"]</a>
+		<h1>@Model.FullName <partial name="_StatusBadge" model="@(Model.IsActive ? "Active" : "Hidden")" /></h1>
+		<p>@L["Customer since {0}", L.Date(Model.CreatedAt.ToLocalTime(), "dd MMMM yyyy")]</p>
+	</div>
+	<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> @L["Edit"]</a>
+</div>
+
+<div class="stats-grid">
+	<div class="stat-card"><div class="stat-header"><div class="stat-icon primary"><i class="bi bi-receipt"></i></div></div>
+		<div class="stat-value">@Model.Orders.Count</div><div class="stat-label">@L["Orders"]</div></div>
+	<div class="stat-card"><div class="stat-header"><div class="stat-icon success"><i class="bi bi-cash-stack"></i></div></div>
+		<div class="stat-value" dir="ltr">@s.Money(spent)</div><div class="stat-label">@L["Total Spent"]</div></div>
+	<div class="stat-card"><div class="stat-header"><div class="stat-icon warning"><i class="bi bi-basket"></i></div></div>
+		<div class="stat-value" dir="ltr">@s.Money(avg)</div><div class="stat-label">@L["Average Order"]</div></div>
+	<div class="stat-card"><div class="stat-header"><div class="stat-icon info"><i class="bi bi-heart-fill"></i></div></div>
+		<div class="stat-value fs-5">@(favorite ?? "—")</div><div class="stat-label">@L["Favourite Dish"]</div></div>
+</div>
+
+<div class="row">
+	<div class="col-lg-4 mb-4">
+		<div class="table-card">
+			<div class="table-header"><h3>@L["Contact"]</h3></div>
+			<ul class="detail-list">
+				<li><i class="bi bi-telephone"></i><a href="tel:@Model.Phone" dir="ltr">@Model.Phone</a></li>
+				<li><i class="bi bi-envelope"></i>@if (string.IsNullOrEmpty(Model.Email)) { <span class="text-secondary">—</span> } else { <a href="mailto:@Model.Email">@Model.Email</a> }</li>
+				<li><i class="bi bi-geo-alt"></i><span>@(Model.Address ?? "—")</span></li>
+			</ul>
+			@if (!string.IsNullOrEmpty(Model.Notes))
+			{
+				<div class="order-notes"><i class="bi bi-sticky"></i> @Model.Notes</div>
+			}
+		</div>
+	</div>
+	<div class="col-lg-8 mb-4">
+		<div class="table-card">
+			<div class="table-header"><h3>@L["Order History"]</h3></div>
+			<div class="table-responsive">
+				<table class="custom-table">
+					<thead><tr><th>@L["Order"]</th><th>@L["Date"]</th><th>@L["Items"]</th><th>@L["Total"]</th><th>@L["Payment"]</th><th>@L["Status"]</th></tr></thead>
+					<tbody>
+						@if (!Model.Orders.Any())
+						{
+							<tr><td colspan="6" class="text-center text-secondary py-4">@L["No orders yet."]</td></tr>
+						}
+						@foreach (var o in Model.Orders)
+						{
+							<tr>
+								<td><a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id"><strong>#@o.OrderNumber</strong></a></td>
+								<td class="small">@L.Date(o.CreatedAt.ToLocalTime(), "dd MMM yyyy, hh:mm tt")</td>
+								<td class="small text-secondary">@string.Join(", ", o.Items.Select(i => $"{i.Quantity}× {i.ItemName}"))</td>
+								<td><strong dir="ltr">@s.Money(o.Total)</strong></td>
+								<td><partial name="_StatusBadge" model="o.PaymentStatus.ToString()" /></td>
+								<td><partial name="_StatusBadge" model="o.Status.ToString()" /></td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+</div>

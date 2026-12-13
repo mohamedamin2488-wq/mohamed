@@ -1,0 +1,71 @@
+@model Testimonial
+@{
+	var isEdit = Model.Id > 0;
+	ViewData["Title"] = L[isEdit ? "Edit Review" : "Add Review"];
+}
+<div class="page-header">
+	<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left"></i> @L["Reviews"]</a>
+	<h1>@ViewData["Title"]</h1>
+</div>
+
+<form asp-action="@(isEdit ? "Edit" : "Create")" method="post" enctype="multipart/form-data" novalidate>
+	<input type="hidden" asp-for="Id" />
+	<div class="row">
+		<div class="col-lg-8">
+			<div class="card">
+				<div class="card-body p-4">
+					<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+					<div class="row">
+						<div class="col-md-6 mb-3">
+							<label asp-for="CustomerName" class="form-label">@L["Name"]</label>
+							<input asp-for="CustomerName" class="form-control" />
+							<span asp-validation-for="CustomerName" class="text-danger small"></span>
+						</div>
+						<div class="col-md-6 mb-3">
+							<label asp-for="Title" class="form-label">@L["Title"]</label>
+							<input asp-for="Title" class="form-control" />
+						</div>
+					</div>
+					<div class="mb-3">
+						<label asp-for="Message" class="form-label">@L["Message"]</label>
+						<textarea asp-for="Message" class="form-control" rows="4"></textarea>
+						<span asp-validation-for="Message" class="text-danger small"></span>
+					</div>
+					<div class="row align-items-center">
+						<div class="col-md-6 mb-3">
+							<label asp-for="Rating" class="form-label">@L["Rating"]</label>
+							<select asp-for="Rating" class="form-select">
+								@for (var i = 5; i >= 1; i--) { <option value="@i">@L["{0} stars", i]</option> }
+							</select>
+						</div>
+						<div class="col-md-6 mb-3">
+							<div class="form-check form-switch mt-4">
+								<input asp-for="IsApproved" class="form-check-input" role="switch" />
+								<label asp-for="IsApproved" class="form-check-label">@L["Published on website"]</label>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="col-lg-4">
+			<div class="card">
+				<div class="card-body p-4">
+					<label class="form-label">@L["Photo (optional)"]</label>
+					<div id="imagePreview" class="image-preview @(string.IsNullOrEmpty(Model.ImageUrl) ? "" : "has-image")"
+						 style="@(string.IsNullOrEmpty(Model.ImageUrl) ? "" : $"background-image:url('{Model.ImageUrl}')")">
+						<i class="bi bi-person-bounding-box"></i><p>@L["Click to upload"]</p><small>@L["Max 3 MB"]</small>
+					</div>
+					<input asp-for="ImageFile" type="file" accept="image/*" class="d-none" data-image-input="#imagePreview" />
+					<span asp-validation-for="ImageFile" class="text-danger small d-block mt-2"></span>
+				</div>
+			</div>
+			<div class="d-grid gap-2">
+				<button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> @L["Save"]</button>
+				<a asp-action="Index" class="btn btn-secondary-custom">@L["Cancel"]</a>
+			</div>
+		</div>
+	</div>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

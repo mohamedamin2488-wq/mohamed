@@ -1,0 +1,105 @@
+@model PagedResult<Reservation>
+@{
+	ViewData["Title"] = L["Reservations"];
+	ReservationStatus? current = ViewBag.Status;
+	string when = ViewBag.When;
+	var returnUrl = Context.Request.Path + Context.Request.QueryString;
+	var tabs = new[] { ("upcoming", "Upcoming"), ("today", "Today"), ("past", "Past"), ("all", "All") };
+}
+<div class="page-header">
+	<h1>@L["Table Reservations"]</h1>
+	<p>@L["Confirm, complete or cancel table bookings made from the website."]</p>
+</div>
+
+<div class="status-tabs">
+	@foreach (var (key, label) in tabs)
+	{
+		<a asp-action="Index" asp-route-when="@key" asp-route-status="@current" class="status-tab @(when == key ? "active" : "")">@L[label]</a>
+	}
+</div>
+
+<div class="table-card">
+	<form method="get" class="filter-bar">
+		<input type="hidden" name="when" value="@when" />
+		<div class="filter-search">
+			<i class="bi bi-search"></i>
+			<input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="@L["Name, phone or email…"]" />
+		</div>
+		<select name="status" class="form-select" data-autosubmit>
+			<option value="">@L["Any status"]</option>
+			@foreach (var st in Enum.GetValues<ReservationStatus>())
+			{
+				<option value="@st" selected="@(current == st)">@L.Enum(st)</option>
+			}
+		</select>
+		<button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> @L["Filter"]</button>
+	</form>
+
+	<div class="table-responsive">
+		<table class="custom-table">
+			<thead>
+				<tr><th>@L["Guest"]</th><th>@L["Date & Time"]</th><th>@L["Persons"]</th><th>@L["Notes"]</th><th>@L["Status"]</th><th class="text-end">@L["Actions"]</th></tr>
+			</thead>
+			<tbody>
+				@if (!Model.Items.Any())
+				{
+					<tr><td colspan="6" class="text-center text-secondary py-5"><i class="bi bi-calendar-x fs-3 d-block mb-2"></i>@L["No reservations found."]</td></tr>
+				}
+				@foreach (var r in Model.Items)
+				{
+					<tr>
+						<td>
+							<div class="order-customer">
+								<div class="customer-avatar">@(r.Name.Length > 0 ? r.Name[..1].ToUpper() : "?")</div>
+								<div class="customer-info">
+									<h6>@r.Name</h6>
+									<p><a href="tel:@r.Phone">@r.Phone</a>@(string.IsNullOrEmpty(r.Email) ? "" : " · " + r.Email)</p>
+								</div>
+							</div>
+						</td>
+						<td class="text-nowrap">
+							<strong>@L.Date(r.ReservationDate, "ddd, dd MMM yyyy")</strong><br />
+							<span class="text-secondary">@L.Date(DateTime.Today.Add(r.ReservationTime), "hh:mm tt")</span>
+						</td>
+						<td><i class="bi bi-people"></i> @r.Persons</td>
+						<td class="text-secondary small" style="max-width: 220px">@r.Notes</td>
+						<td><partial name="_StatusBadge" model="r.Status.ToString()" /></td>
+						<td>
+							<div class="action-buttons justify-content-end">
+								@if (r.Status == ReservationStatus.Pending)
+								{
+									<form asp-action="UpdateStatus" asp-route-id="@r.Id" method="post">
+										<input type="hidden" name="status" value="@ReservationStatus.Confirmed" />
+										<input type="hidden" name="returnUrl" value="@returnUrl" />
+										<button type="submit" class="action-icon-btn success" title="@L["Confirm"]"><i class="bi bi-check-lg"></i></button>
+									</form>
+								}
+								@if (r.Status == ReservationStatus.Confirmed)
+								{
+									<form asp-action="UpdateStatus" asp-route-id="@r.Id" method="post">
+										<input type="hidden" name="status" value="@ReservationStatus.Completed" />
+										<input type="hidden" name="returnUrl" value="@returnUrl" />
+										<button type="submit" class="action-icon-btn success" title="@L["Mark as completed"]"><i class="bi bi-check2-all"></i></button>
+									</form>
+								}
+								@if (r.Status is ReservationStatus.Pending or ReservationStatus.Confirmed)
+								{
+									<form asp-action="UpdateStatus" asp-route-id="@r.Id" method="post" data-confirm="@L["Cancel the reservation for {0}?", r.Name]">
+										<input type="hidden" name="status" value="@ReservationStatus.Cancelled" />
+										<input type="hidden" name="returnUrl" value="@returnUrl" />
+										<button type="submit" class="action-icon-btn warning" title="@L["Cancel"]"><i class="bi bi-x-lg"></i></button>
+									</form>
+								}
+								<form asp-action="Delete" asp-route-id="@r.Id" method="post" data-confirm="@L["Delete this reservation permanently?"]">
+									<input type="hidden" name="returnUrl" value="@returnUrl" />
+									<button type="submit" class="action-icon-btn danger" title="@L["Delete"]"><i class="bi bi-trash"></i></button>
+								</form>
+							</div>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	<partial name="_Pager" model="(Model.Page, Model.TotalPages, Model.TotalCount, Model.PageSize)" />
+</div>

@@ -1,0 +1,209 @@
+@model DashboardViewModel
+@using System.Text.Json
+@inject ISiteSettingsService SettingsService
+@{
+	ViewData["Title"] = L["Dashboard"];
+	var s = await SettingsService.GetAsync();
+	var revenueChange = DashboardViewModel.Change(Model.RevenueToday, Model.RevenueYesterday);
+	var ordersChange = DashboardViewModel.Change(Model.OrdersToday, Model.OrdersYesterday);
+	object Series(ChartSeries c) => new { labels = c.Labels.Select(l => L[l]).ToList(), keys = c.Labels, values = c.Values };
+	var chartData = new
+	{
+		currency = s.CurrencySymbol,
+		revenueLabel = L["Revenue"],
+		revenue = new { week = Series(Model.Revenue7Days), month = Series(Model.Revenue30Days), year = Series(Model.Revenue12Months) },
+		status = Series(Model.StatusBreakdown)
+	};
+	var hour = DateTime.Now.Hour;
+	var greeting = L[hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"];
+}
+
+<div class="page-header d-flex justify-content-between align-items-end flex-wrap gap-3">
+	<div>
+		<h1>@L["Dashboard Overview"]</h1>
+		<p>@greeting! @L["Here's what's happening at {0} today", s.RestaurantName] — @L.Date(DateTime.Now, "dddd, dd MMMM yyyy").</p>
+	</div>
+	<div class="d-flex gap-2 flex-wrap">
+		@if (User.IsInRole(DbSeeder.AdminRole))
+		{
+			<a asp-controller="MenuItems" asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> @L["Add Menu Item"]</a>
+		}
+		<a asp-controller="Orders" asp-action="Index" asp-route-status="Pending" class="btn btn-outline-primary">
+			<i class="bi bi-hourglass-split"></i> @L["Pending Orders"] <span class="badge bg-warning text-dark ms-1">@Model.PendingOrders</span>
+		</a>
+	</div>
+</div>
+
+<div class="stats-grid">
+	<div class="stat-card">
+		<div class="stat-header">
+			<div class="stat-icon primary"><i class="bi bi-receipt"></i></div>
+			<div class="stat-trend @(ordersChange >= 0 ? "up" : "down")" dir="ltr">
+				<i class="bi @(ordersChange >= 0 ? "bi-arrow-up" : "bi-arrow-down")"></i> @Math.Abs(ordersChange)%
+			</div>
+		</div>
+		<div class="stat-value">@Model.OrdersToday</div>
+		<div class="stat-label">@L["Orders Today"]</div>
+		<div class="stat-footer"><i class="bi bi-clock-history"></i><span>@L["{0} yesterday", Model.OrdersYesterday]</span></div>
+	</div>
+
+	<div class="stat-card">
+		<div class="stat-header">
+			<div class="stat-icon success"><i class="bi bi-cash-stack"></i></div>
+			<div class="stat-trend @(revenueChange >= 0 ? "up" : "down")" dir="ltr">
+				<i class="bi @(revenueChange >= 0 ? "bi-arrow-up" : "bi-arrow-down")"></i> @Math.Abs(revenueChange)%
+			</div>
+		</div>
+		<div class="stat-value" dir="ltr">@s.Money(Model.RevenueToday)</div>
+		<div class="stat-label">@L["Revenue Today"]</div>
+		<div class="stat-footer"><i class="bi bi-graph-up"></i><span>@L["{0} this month", s.Money(Model.RevenueThisMonth)]</span></div>
+	</div>
+
+	<div class="stat-card">
+		<div class="stat-header">
+			<div class="stat-icon warning"><i class="bi bi-calendar-check"></i></div>
+			@if (Model.PendingReservations > 0)
+			{
+				<div class="stat-trend up">@L["{0} pending", Model.PendingReservations]</div>
+			}
+		</div>
+		<div class="stat-value">@Model.ReservationsToday</div>
+		<div class="stat-label">@L["Table Bookings Today"]</div>
+		<div class="stat-footer"><i class="bi bi-egg-fried"></i><span>@L["{0} / {1} menu items available", Model.AvailableItemsCount, Model.MenuItemsCount]</span></div>
+	</div>
+
+	<div class="stat-card">
+		<div class="stat-header">
+			<div class="stat-icon info"><i class="bi bi-star-fill"></i></div>
+			@if (Model.PendingReviews > 0)
+			{
+				<a asp-controller="Testimonials" asp-action="Index" asp-route-filter="pending" class="stat-trend up text-decoration-none">@L["{0} new", Model.PendingReviews]</a>
+			}
+		</div>
+		<div class="stat-value">@Model.AverageRating.ToString("0.0")</div>
+		<div class="stat-label">@L["Average Rating"]</div>
+		<div class="stat-footer"><i class="bi bi-chat-left-dots"></i><span>@L["From {0} published reviews", Model.ReviewsCount]</span></div>
+	</div>
+</div>
+
+<div class="row">
+	<div class="col-lg-8 mb-4">
+		<div class="chart-card h-100">
+			<div class="chart-header">
+				<h3>@L["Revenue Analytics"]</h3>
+				<div class="chart-filters" id="revenueFilters">
+					<button class="filter-btn active" data-range="week">@L["7 Days"]</button>
+					<button class="filter-btn" data-range="month">@L["30 Days"]</button>
+					<button class="filter-btn" data-range="year">@L["12 Months"]</button>
+				</div>
+			</div>
+			<div class="chart-wrap"><canvas id="revenueChart"></canvas></div>
+		</div>
+	</div>
+	<div class="col-lg-4 mb-4">
+		<div class="chart-card h-100">
+			<div class="chart-header">
+				<h3>@L["Order Status"]</h3>
+				<small class="text-secondary">@L["Last 2 months"]</small>
+			</div>
+			<div class="chart-wrap chart-wrap-sm"><canvas id="orderStatusChart"></canvas></div>
+		</div>
+	</div>
+</div>
+
+<div class="row">
+	<div class="col-xl-8 mb-4">
+		<div class="table-card h-100">
+			<div class="table-header">
+				<h3>@L["Recent Orders"]</h3>
+				<div class="table-actions">
+					<a asp-controller="Orders" asp-action="Index" class="filter-btn">@L["View all"] <i class="bi bi-arrow-right"></i></a>
+				</div>
+			</div>
+			<div class="table-responsive">
+				<table class="custom-table">
+					<thead>
+						<tr><th>@L["Order"]</th><th>@L["Customer"]</th><th>@L["Amount"]</th><th>@L["Status"]</th><th>@L["Payment"]</th><th>@L["Time"]</th><th></th></tr>
+					</thead>
+					<tbody>
+						@if (!Model.RecentOrders.Any())
+						{
+							<tr><td colspan="7" class="text-center text-secondary py-5"><i class="bi bi-inbox fs-3 d-block mb-2"></i>@L["No orders yet. They'll appear here as soon as customers start ordering."]</td></tr>
+						}
+						@foreach (var o in Model.RecentOrders)
+						{
+							<tr>
+								<td><strong>#@o.OrderNumber</strong></td>
+								<td>
+									<div class="order-customer">
+										<div class="customer-avatar">@(o.CustomerName.Length > 0 ? o.CustomerName[..1].ToUpper() : "?")</div>
+										<div class="customer-info"><h6>@o.CustomerName</h6><p dir="ltr">@o.Phone</p></div>
+									</div>
+								</td>
+								<td><strong dir="ltr">@s.Money(o.Total)</strong></td>
+								<td><partial name="_StatusBadge" model="o.Status.ToString()" /></td>
+								<td><partial name="_StatusBadge" model="o.PaymentStatus.ToString()" /></td>
+								<td class="text-nowrap">@L.Date(o.CreatedAt.ToLocalTime(), "dd MMM, hh:mm tt")</td>
+								<td><a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id" class="action-icon-btn" title="@L["View details"]"><i class="bi bi-eye"></i></a></td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+
+	<div class="col-xl-4 mb-4">
+		<div class="table-card mb-4">
+			<div class="table-header"><h3>@L["Top Selling"]</h3></div>
+			@if (!Model.TopItems.Any())
+			{
+				<p class="text-secondary mb-0">@L["No sales data yet."]</p>
+			}
+			<ul class="top-items">
+				@foreach (var t in Model.TopItems)
+				{
+					<li>
+						<img src="@(t.ImageUrl ?? "/images/f1.png")" alt="" />
+						<div class="flex-grow-1">
+							<h6>@t.Name</h6>
+							<small>@L["{0} sold", t.Quantity]</small>
+						</div>
+						<strong dir="ltr">@s.Money(t.Revenue)</strong>
+					</li>
+				}
+			</ul>
+		</div>
+
+		<div class="table-card">
+			<div class="table-header">
+				<h3>@L["Upcoming Bookings"]</h3>
+				<a asp-controller="Reservations" asp-action="Index" class="filter-btn">@L["All"]</a>
+			</div>
+			@if (!Model.UpcomingReservations.Any())
+			{
+				<p class="text-secondary mb-0">@L["No upcoming reservations."]</p>
+			}
+			<ul class="booking-list">
+				@foreach (var r in Model.UpcomingReservations)
+				{
+					<li>
+						<div class="booking-date">
+							<span>@r.ReservationDate.ToString("dd")</span>
+							<small>@L.Date(r.ReservationDate, "MMM")</small>
+						</div>
+						<div class="flex-grow-1">
+							<h6>@r.Name</h6>
+							<small><i class="bi bi-clock"></i> @L.Date(DateTime.Today.Add(r.ReservationTime), "hh:mm tt") · <i class="bi bi-people"></i> @r.Persons</small>
+						</div>
+						<partial name="_StatusBadge" model="r.Status.ToString()" />
+					</li>
+				}
+			</ul>
+		</div>
+	</div>
+</div>
+
+@section Scripts {
+	<script>window.dashboardData = @Html.Raw(JsonSerializer.Serialize(chartData));</script>
+}

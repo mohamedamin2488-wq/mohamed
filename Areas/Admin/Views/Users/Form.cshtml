@@ -1,0 +1,73 @@
+@model UserFormViewModel
+@{
+	var isEdit = !string.IsNullOrEmpty(Model.Id);
+	ViewData["Title"] = L[isEdit ? "Edit User" : "Add User"];
+}
+<div class="page-header">
+	<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left"></i> @L["Users"]</a>
+	<h1>@ViewData["Title"]</h1>
+</div>
+
+<div class="row">
+	<div class="col-lg-8">
+		<div class="card">
+			<div class="card-body p-4">
+				<form asp-action="@(isEdit ? "Edit" : "Create")" method="post" novalidate autocomplete="off">
+					<input type="hidden" asp-for="Id" />
+					<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+					<div class="row">
+						<div class="col-md-6 mb-3">
+							<label asp-for="FullName" class="form-label">@L["Full Name"]</label>
+							<input asp-for="FullName" class="form-control" />
+							<span asp-validation-for="FullName" class="text-danger small"></span>
+						</div>
+						<div class="col-md-6 mb-3">
+							<label asp-for="Email" class="form-label">@L["Email"]</label>
+							<input asp-for="Email" class="form-control" dir="ltr" autocomplete="off" />
+							<span asp-validation-for="Email" class="text-danger small"></span>
+						</div>
+						<div class="col-md-6 mb-3">
+							<label asp-for="PhoneNumber" class="form-label">@L["Phone"]</label>
+							<input asp-for="PhoneNumber" class="form-control" dir="ltr" />
+							<span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+						</div>
+						<div class="col-md-6 mb-3">
+							<label asp-for="Password" class="form-label">@L[isEdit ? "New Password" : "Password"]</label>
+							<input asp-for="Password" class="form-control" autocomplete="new-password" dir="ltr" />
+							<div class="form-text">@L[isEdit ? "Leave empty to keep the current password." : "At least 6 characters, including a digit, upper and lower case letters."]</div>
+							<span asp-validation-for="Password" class="text-danger small"></span>
+						</div>
+					</div>
+
+					<label class="form-label">@L["Role"]</label>
+					<div class="row g-3 mb-3">
+						<div class="col-md-6">
+							<label class="role-option">
+								<input type="radio" asp-for="Role" value="@DbSeeder.AdminRole" />
+								<span><i class="bi bi-shield-lock-fill"></i><strong>@L["Administrator"]</strong><small>@L["Full access to everything, including menu, settings and users."]</small></span>
+							</label>
+						</div>
+						<div class="col-md-6">
+							<label class="role-option">
+								<input type="radio" asp-for="Role" value="@DbSeeder.StaffRole" />
+								<span><i class="bi bi-person-workspace"></i><strong>@L["Staff"]</strong><small>@L["Orders, payments, reservations, customers and riders only."]</small></span>
+							</label>
+						</div>
+					</div>
+
+					<div class="form-check form-switch mb-4">
+						<input asp-for="IsActive" class="form-check-input" role="switch" />
+						<label asp-for="IsActive" class="form-check-label">@L["Account active (can sign in)"]</label>
+					</div>
+
+					<div class="d-flex gap-2">
+						<button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> @L["Save"]</button>
+						<a asp-action="Index" class="btn btn-secondary-custom">@L["Cancel"]</a>
+					</div>
+				</form>
+			</div>
+		</div>
+	</div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
